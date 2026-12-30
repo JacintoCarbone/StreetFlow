@@ -445,7 +445,7 @@ export function renderAdmin(app) {
           <div class="admin-logo-controls">
             ${s.logoUrl ? `<img src="${esc(s.logoUrl)}" alt="Logo actual" class="admin-logo-preview" id="logo-preview" />` : `<span class="muted xs" id="logo-preview-empty">Sin imagen (texto automático)</span>`}
             <label class="btn btn-outline btn-sm">Subir logo
-              <input type="file" id="admin-logo-file" accept="image/*" hidden />
+              <input type="file" id="admin-logo-file" accept="image/png,image/jpeg,image/webp" hidden />
             </label>
             ${s.logoUrl ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-clear-logo">Usar texto</button>` : ''}
           </div>
@@ -995,6 +995,9 @@ export function renderAdmin(app) {
           <label class="field span-2">Talles (separados por coma)
             <input type="text" name="sizes" value="${esc((existing?.sizes || ['S', 'M', 'L', 'XL', 'XXL']).join(', '))}" />
           </label>
+          <label class="field span-2">Stock por talle (opcional — vacío = sin límite)
+            <input type="text" name="stock" value="${esc(existing?.stock ? Object.entries(existing.stock).map(([k, v]) => `${k}:${v}`).join(', ') : '')}" placeholder="Ej: S:5, M:3, L:0, XL:2" />
+          </label>
           <label class="field span-2">Descripción
             <input type="text" name="description" value="${esc(existing?.description || '')}" placeholder="Descripción breve de la prenda" />
           </label>
@@ -1022,7 +1025,7 @@ export function renderAdmin(app) {
           <div class="admin-inline-actions">
             <span class="muted xs" id="prod-print-label">${printDraft ? '✓ Estampa cargada' : 'Sin estampa'}</span>
             <label class="btn btn-outline btn-sm">Subir PNG
-              <input type="file" id="prod-print-file" accept="image/*" hidden />
+              <input type="file" id="prod-print-file" accept="image/png,image/jpeg,image/webp" hidden />
             </label>
           </div>
         </div>
@@ -1054,7 +1057,7 @@ export function renderAdmin(app) {
               <input type="text" data-col-name="${i}" value="${esc(c.name || '')}" placeholder="Color (ej: Negro)" />
               ${c.image ? `<img src="${esc(c.thumb || c.image)}" alt="" class="admin-prod-thumb" />` : `<span class="muted xs">Sin foto</span>`}
               <label class="btn btn-outline btn-sm">Subir foto
-                <input type="file" data-col-file="${i}" accept="image/*" hidden />
+                <input type="file" data-col-file="${i}" accept="image/png,image/jpeg,image/webp" hidden />
               </label>
               ${colorsDraft.length > 1 ? `<button type="button" class="link-danger" data-col-del="${i}">Quitar</button>` : ''}
             </div>
@@ -1121,6 +1124,7 @@ export function renderAdmin(app) {
             price: Number(form.price.value),
             compareAtPrice: form.compareAtPrice.value ? Number(form.compareAtPrice.value) : null,
             sizes: form.sizes.value,
+            stock: form.stock.value.trim(),
             description: form.description.value.trim(),
             tags,
             colors: validColors,

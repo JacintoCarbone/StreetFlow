@@ -1,7 +1,7 @@
 // Router principal SPA por hash y wiring global de StreetFlow
 import { applySiteSettings, getStoreName, syncServerConfig } from './config.js';
 import { cartCount, loadProducts, subscribe } from './store.js';
-import { closeCartDrawer, closeModal, openCartDrawer, openMyOrdersModal, renderCartDrawer } from './ui.js';
+import { closeCartDrawer, closeModal, esc, openCartDrawer, openMyOrdersModal, renderCartDrawer } from './ui.js';
 import { renderHome } from './views/home.js';
 import { renderCatalog } from './views/catalog.js';
 import { renderProduct } from './views/product.js';
@@ -11,6 +11,15 @@ import { renderOrder } from './views/order.js';
 import { renderAdmin } from './views/admin.js';
 
 let currentCleanup = null;
+
+function normalizeCleanPathToHash() {
+  if (window.location.hash) return;
+  const p = window.location.pathname || '/';
+  if (p !== '/' && p !== '/index.html') {
+    const target = `/#${p}${window.location.search || ''}`;
+    history.replaceState(null, '', target);
+  }
+}
 
 function parseHash() {
   const raw = window.location.hash.replace(/^#/, '') || '/';
@@ -63,9 +72,9 @@ function renderBrandsPage(app) {
         <div class="brands-grid">
           ${list.map((b) => `
             <a href="#/catalogo?marca=${encodeURIComponent(b.brand)}" class="brand-tile">
-              <div class="brand-tile-img"><img src="${b.thumb}" alt="${b.brand}" loading="lazy" /></div>
+              <div class="brand-tile-img"><img src="${esc(b.thumb)}" alt="${esc(b.brand)}" loading="lazy" /></div>
               <div class="brand-tile-meta">
-                <h3>${b.brand}</h3>
+                <h3>${esc(b.brand)}</h3>
                 <span>${b.count} prenda${b.count === 1 ? '' : 's'}</span>
               </div>
             </a>
@@ -121,7 +130,7 @@ async function route() {
   } else if (path.startsWith('/pedido/')) {
     const id = decodeURIComponent(path.slice('/pedido/'.length));
     document.title = `Pedido ${id} · ${storeName}`;
-    currentCleanup = renderOrder(app, id);
+    currentCleanup = renderOrder(app, id, params);
   } else if (path === '/admin') {
     document.title = `Panel Admin · ${storeName}`;
     currentCleanup = renderAdmin(app);
@@ -186,6 +195,7 @@ function bindGlobalUi() {
 }
 
 async function init() {
+  normalizeCleanPathToHash();
   bindGlobalUi();
   const app = document.getElementById('app');
   if (app) {

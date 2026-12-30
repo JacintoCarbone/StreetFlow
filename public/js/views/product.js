@@ -1,5 +1,5 @@
-// Vista Producto: galería con zoom + toggle Fotos/3D, selector color (recolorea 3D en vivo), talle, guía de talles, relacionados
-import { STORE_CONFIG, formatPrice, getStoreName } from '../config.js';
+// Vista Producto: galería con zoom + toggle Fotos/3D, selector color (recolorea 3D en vivo), talle, guía de talles, stock, compartir, relacionados
+import { SITE_SETTINGS, STORE_CONFIG, formatPrice, getStoreName, whatsappUrl } from '../config.js';
 import { addToCart, getProduct, state } from '../store.js';
 import { bindProductCardEvents, esc, openCartDrawer, openSizeGuideModal, renderProductCard, toast } from '../ui.js';
 
@@ -23,9 +23,12 @@ export function renderProduct(app, id) {
   const images = product.images && product.images.length > 0 ? product.images : [product.thumb];
   const colors = product.colors && product.colors.length > 0 ? product.colors : [{ name: 'Negro', hex: '#111111' }];
   const sizes = product.sizes && product.sizes.length > 0 ? product.sizes : ['Único'];
+  const stockMap = product.stock && typeof product.stock === 'object' ? product.stock : null;
+  const getSizeStock = (sz) => (stockMap && Object.prototype.hasOwnProperty.call(stockMap, sz) ? Math.max(0, Number(stockMap[sz]) || 0) : null);
+  const availableSizes = sizes.filter((s) => getSizeStock(s) !== 0);
 
   let selectedColor = colors[0];
-  let selectedSize = sizes.length === 1 ? sizes[0] : '';
+  let selectedSize = availableSizes.length === 1 ? availableSizes[0] : '';
   let qty = 1;
   let mode = 'photos';
   let activeImg = 0;
@@ -38,8 +41,15 @@ export function renderProduct(app, id) {
   const sameBrand = state.products.filter((p) => p.id !== product.id && (!product.designId || p.designId !== product.designId) && p.brand === product.brand);
   const related = [...sameDesign, ...sameBrand].slice(0, 8);
 
-  const cuota3 = Math.round((product.price || 0) / 3);
-  const transferPrice = Math.round((product.price || 0) * (1 - STORE_CONFIG.transferDiscountPct / 100));
+  const zeroInst = Object.entries(STORE_CONFIG.creditInstallments || {})
+    .filter(([, rate]) => Number(rate) === 0)
+    .map(([n]) => Number(n))
+    .sort((a, b) => b - a)[0] || 1;
+  const cuotaAmt = zeroInst > 1 ? Math.round((product.price || 0) / zeroInst) : 0;
+  const transferPct = Number(STORE_CONFIG.transferDiscountPct || 0);
+  const transferPrice = Math.round((product.price || 0) * (1 - transferPct / 100));
+  const showroomName = SITE_SETTINGS.contact?.showroomName || 'Showroom Montevideo';
+  const hasWhatsapp = Boolean(whatsappUrl());
 
   app.innerHTML = `
     <section class="section page-section product-detail-page">
@@ -103,9 +113,8 @@ export function renderProduct(app, id) {
               ${product.compareAtPrice && product.compareAtPrice > product.price ? `<span class="price-old lg">${formatPrice(product.compareAtPrice)}</span>` : ''}
             </div>
             <div class="pd-pay-hints">
-              <span class="muted xs">Precio de referencia · consultá stock</span>
-              <span><strong>${formatPrice(transferPrice)}</strong> por transferencia (−${STORE_CONFIG.transferDiscountPct}%)</span>
-              <span><strong>3 cuotas sin interés</strong> de ${formatPrice(cuota3)}</span>
+              ${transferPct > 0 ? `<span><strong>${formatPrice(transferPrice)}</strong> por transferencia (−${transferPct}%)</span>` : ''}
+              ${zeroInst > 1 ? `<span><strong>${zeroInst} cuotas sin interés</strong> de ${formatPrice(cuotaAmt)}</span>` : ''}
             </div>
           </div>
 
@@ -128,14 +137,17 @@ export function renderProduct(app, id) {
           <!-- Talle -->
           <div class="pd-option">
             <div class="pd-option-head">
-              <span>Talle: <strong id="pd-size-label">${selectedSize ? esc(selectedSize) : 'Elegí uno'}</strong></span>
+              <span>Talle: <strong id="pd-size-label">${selectedSize ? esc(selectedSize) : (availableSizes.length === 0 ? 'Sin stock' : 'Elegí uno')}</strong></span>
               <button type="button" class="link-btn" id="btn-size-guide">Guía de talles</button>
             </div>
             <div class="size-pills lg" id="pd-sizes">
-              ${sizes.map((s) => `
-                <button type="button" class="size-pill ${selectedSize === s ? 'active' : ''}" data-size="${esc(s)}">${esc(s)}</button>
-              `).join('')}
+              ${sizes.map((s) => {
+                const st = getSizeStock(s);
+                const oos = st === 0;
+                return `<button type="button" class="size-pill ${selectedSize === s ? 'active' : ''} ${oos ? 'out-of-stock' : ''}" data-size="${esc(s)}" ${oos ? 'disabled title="Sin stock"' : ''}>${esc(s)}</button>`;
+              }).join('')}
             </div>
+            <div class="stock-hint" id="pd-stock-hint" hidden></div>
             <div class="field-error" id="pd-size-err" hidden>Elegí un talle antes de agregar al carrito.</div>
           </div>
 
@@ -146,12 +158,19 @@ export function renderProduct(app, id) {
               <span id="pd-qty-val">1</span>
               <button type="button" id="pd-qty-inc" aria-label="Aumentar cantidad">+</button>
             </div>
-            <button type="button" class="btn btn-primary btn-lg flex-1" id="pd-add-btn">Agregá al carrito</button>
+            <button type="button" class="btn btn-primary btn-lg flex-1" id="pd-add-btn" ${availableSizes.length === 0 ? 'disabled' : ''}>
+              ${availableSizes.length === 0 ? 'Sin stock disponible' : 'Agregá al carrito'}
+            </button>
+          </div>
+
+          <div class="pd-secondary-actions">
+            ${hasWhatsapp ? `<button type="button" class="btn btn-ghost btn-sm" id="pd-wa-btn">💬 Consultar por WhatsApp</button>` : ''}
+            <button type="button" class="btn btn-ghost btn-sm" id="pd-share-btn">↗ Compartir prenda</button>
           </div>
 
           <div class="pd-perks">
             <div>🚚 Envío gratis desde ${formatPrice(STORE_CONFIG.freeShippingFrom)}</div>
-            <div>🏪 Retiro sin cargo en local</div>
+            <div>🏪 Retiro sin cargo en ${esc(showroomName)}</div>
             <div>🔄 Cambios de talle por 30 días</div>
           </div>
         </div>
@@ -283,28 +302,51 @@ export function renderProduct(app, id) {
     });
   });
 
-  // Talle
+  // Talle + indicador de stock
   const sizeErr = app.querySelector('#pd-size-err');
+  const stockHint = app.querySelector('#pd-stock-hint');
+  const qtyVal = app.querySelector('#pd-qty-val');
+
+  function updateStockHint() {
+    if (!stockHint) return;
+    const avail = selectedSize ? getSizeStock(selectedSize) : null;
+    if (avail !== null && avail > 0 && avail <= 3) {
+      stockHint.textContent = avail === 1 ? '🔥 ¡Última unidad en este talle!' : `🔥 ¡Últimas ${avail} unidades en este talle!`;
+      stockHint.hidden = false;
+    } else {
+      stockHint.hidden = true;
+    }
+    const maxQty = avail !== null ? Math.min(10, Math.max(1, avail)) : 10;
+    if (qty > maxQty) {
+      qty = maxQty;
+      if (qtyVal) qtyVal.textContent = String(qty);
+    }
+  }
+  updateStockHint();
+
   app.querySelectorAll('#pd-sizes [data-size]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (btn.disabled) return;
       selectedSize = btn.dataset.size;
       app.querySelector('#pd-size-label').textContent = selectedSize;
       app.querySelectorAll('#pd-sizes [data-size]').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       sizeErr.hidden = true;
+      updateStockHint();
     });
   });
 
   app.querySelector('#btn-size-guide')?.addEventListener('click', openSizeGuideModal);
 
   // Cantidad
-  const qtyVal = app.querySelector('#pd-qty-val');
   app.querySelector('#pd-qty-dec')?.addEventListener('click', () => {
     qty = Math.max(1, qty - 1);
     qtyVal.textContent = String(qty);
   });
   app.querySelector('#pd-qty-inc')?.addEventListener('click', () => {
-    qty = Math.min(10, qty + 1);
+    const avail = selectedSize ? getSizeStock(selectedSize) : null;
+    const maxQty = avail !== null ? Math.min(10, Math.max(1, avail)) : 10;
+    qty = Math.min(maxQty, qty + 1);
     qtyVal.textContent = String(qty);
   });
 
@@ -315,15 +357,49 @@ export function renderProduct(app, id) {
       toast('Elegí un talle primero', 'error');
       return;
     }
-    addToCart({
+    const ok = addToCart({
       id: product.id,
       color: selectedColor.name,
       colorHex: selectedColor.hex,
       size: selectedSize,
       qty,
     });
+    if (!ok) {
+      toast('Sin stock disponible para ese talle', 'error');
+      return;
+    }
     toast(`Sumaste ${qty}× ${product.name} (${selectedSize})`, 'success');
     openCartDrawer();
+  });
+
+  // Consultar por WhatsApp
+  app.querySelector('#pd-wa-btn')?.addEventListener('click', () => {
+    const shareUrl = `${window.location.origin}/producto/${encodeURIComponent(product.id)}`;
+    const msg = `Hola ${getStoreName()}! Quiero consultar por ${product.name} (${formatPrice(product.price)}) · Color: ${selectedColor.name}${selectedSize ? ` · Talle: ${selectedSize}` : ''}. ${shareUrl}`;
+    const url = whatsappUrl(msg);
+    if (url) window.open(url, '_blank', 'noopener');
+  });
+
+  // Compartir con URL limpia (Open Graph)
+  app.querySelector('#pd-share-btn')?.addEventListener('click', async () => {
+    const shareUrl = `${window.location.origin}/producto/${encodeURIComponent(product.id)}`;
+    const shareData = {
+      title: `${product.name} · ${getStoreName()}`,
+      text: `${product.name} (${formatPrice(product.price)})`,
+      url: shareUrl,
+    };
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch { /* usuario canceló o no soportado */ }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast('Enlace copiado para compartir ✓', 'success');
+    } catch {
+      toast(shareUrl, 'info');
+    }
   });
 
   return () => {

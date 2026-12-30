@@ -62,7 +62,7 @@ function mapProducts(list) {
 export async function loadProducts(force = false) {
   if (state.loaded && !force) return state.products;
   try {
-    const res = await fetch('/api/products', { cache: 'no-store' });
+    const res = await fetch('/api/products', { cache: force ? 'no-store' : 'no-cache' });
     const data = res.ok ? await res.json() : await (await fetch('./data/products.json')).json();
     const list = Array.isArray(data) ? data : (data.products || []);
     state.products = mapProducts(list);
@@ -102,18 +102,25 @@ export function addToCart({ id, color, colorHex, size, qty = 1 }) {
   const chosenHex = colorHex || (prod.colors?.find((c) => c.name === chosenColor)?.hex ?? '#111111');
   const addQty = Math.max(1, Math.min(10, Number(qty) || 1));
 
+  const stockMap = prod.stock && typeof prod.stock === 'object' ? prod.stock : null;
+  const maxForSize = stockMap && Object.prototype.hasOwnProperty.call(stockMap, chosenSize)
+    ? Math.max(0, Number(stockMap[chosenSize]) || 0)
+    : 10;
+  if (maxForSize <= 0) return false;
+  const cap = Math.min(10, maxForSize);
+
   const existing = state.cart.find(
     (it) => it.id === id && it.size === chosenSize && it.color === chosenColor
   );
   if (existing) {
-    existing.qty = Math.min(10, existing.qty + addQty);
+    existing.qty = Math.min(cap, existing.qty + addQty);
   } else {
     state.cart.push({
       id,
       color: chosenColor,
       colorHex: chosenHex,
       size: chosenSize,
-      qty: addQty,
+      qty: Math.min(cap, addQty),
     });
   }
   saveJson(CART_KEY, state.cart);
@@ -127,7 +134,13 @@ export function updateCartQty(index, qty) {
   if (n <= 0) {
     state.cart.splice(index, 1);
   } else {
-    state.cart[index].qty = Math.min(10, n);
+    const it = state.cart[index];
+    const prod = getProduct(it.id);
+    const stockMap = prod?.stock && typeof prod.stock === 'object' ? prod.stock : null;
+    const maxForSize = stockMap && Object.prototype.hasOwnProperty.call(stockMap, it.size)
+      ? Math.max(1, Number(stockMap[it.size]) || 1)
+      : 10;
+    it.qty = Math.min(10, maxForSize, n);
   }
   saveJson(CART_KEY, state.cart);
   emit();
@@ -200,14 +213,33 @@ export function getCartDetailed() {
   };
 }
 
-export function saveOrderId(id) {
+function normalizeOrderEntry(entry) {
+  if (!entry) return null;
+  if (typeof entry === 'string') return { id: entry, token: '' };
+  if (typeof entry === 'object' && entry.id) return { id: String(entry.id), token: String(entry.token || '') };
+  return null;
+}
+
+export function getOrderEntries() {
+  return (state.orderIds || []).map(normalizeOrderEntry).filter(Boolean);
+}
+
+export function saveOrderId(id, token = '') {
   if (!id) return;
-  const next = [id, ...state.orderIds.filter((x) => x !== id)].slice(0, 20);
+  const existing = getOrderEntries();
+  const prev = existing.find((x) => x.id === id);
+  const tok = String(token || prev?.token || '');
+  const next = [{ id, token: tok }, ...existing.filter((x) => x.id !== id)].slice(0, 20);
   state.orderIds = next;
   saveJson(ORDERS_KEY, next);
   emit();
 }
 
+export function getOrderToken(id) {
+  const found = getOrderEntries().find((x) => x.id === id);
+  return found?.token || '';
+}
+
 export function getOrderIds() {
-  return [...state.orderIds];
+  return getOrderEntries().map((x) => x.id);
 }

@@ -163,7 +163,14 @@ function buildWordmarkHtml(name, logoUrl) {
 export function applyThemeVars(themeOverride = null) {
   const t = themeOverride || SITE_SETTINGS.theme || {};
   const root = document.documentElement;
-  if (t.bg) root.style.setProperty('--bg', t.bg);
+  if (t.bg) {
+    root.style.setProperty('--bg', t.bg);
+    const rgb = hexToRgb(t.bg);
+    if (rgb) {
+      const lum = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+      root.style.colorScheme = lum > 0.56 ? 'light' : 'dark';
+    }
+  }
   if (t.surface) {
     root.style.setProperty('--surface', t.surface);
     root.style.setProperty('--surface-2', adjustBrightness(t.surface, 10));

@@ -282,7 +282,13 @@ export function renderCatalog(app, initialParams) {
         const k = b.dataset.clearKey;
         if (k === 'precio') { filters.min = globalMin; filters.max = globalMax; syncPriceInputs(); }
         else if (k === 'oferta') { filters.oferta = false; const cb = app.querySelector('#filter-oferta'); if (cb) cb.checked = false; }
-        else if (k === 'q') { filters.q = ''; app.querySelector('#cat-search-input').value = ''; }
+        else if (k === 'q') {
+          filters.q = '';
+          const ci = app.querySelector('#cat-search-input');
+          if (ci) ci.value = '';
+          const ni = document.getElementById('nav-search-input');
+          if (ni) ni.value = '';
+        }
         else filters[k] = '';
         visibleCount = PAGE_SIZE;
         refresh();

@@ -60,9 +60,9 @@ export function mountHeroScene(container) {
   function layoutByAspect() {
     const narrow = container.clientWidth < 720;
     if (narrow) {
-      stage.position.set(0, 0, 0);
-      camera.position.set(0, 1.08, 3.45);
-      camera.lookAt(0, 0.95, 0);
+      stage.position.set(0.32, 0.12, 0);
+      camera.position.set(0, 1.06, 3.65);
+      camera.lookAt(0.08, 0.96, 0);
     } else {
       // Desplazar modelo hacia la derecha para dejar limpio el título y CTA
       stage.position.set(0.72, 0, 0);
@@ -71,6 +71,11 @@ export function mountHeroScene(container) {
     }
   }
   layoutByAspect();
+
+  const hideLoader = () => {
+    const loader = container.querySelector('#hero-3d-loader');
+    if (loader) loader.hidden = true;
+  };
 
   let humanModel = null;
   let fallback = null;
@@ -100,6 +105,7 @@ export function mountHeroScene(container) {
       });
       snapOutfitColors(humanModel);
       stage.add(humanModel);
+      hideLoader();
       renderer.render(scene, camera);
     })
     .catch(() => {
@@ -107,6 +113,7 @@ export function mountHeroScene(container) {
       fallback = createGarment('hoodie', { color: heroColor, brand: heroBrand, print: heroPrint });
       fallback.position.set(0, 1.02, 0);
       stage.add(fallback);
+      hideLoader();
       renderer.render(scene, camera);
     });
 

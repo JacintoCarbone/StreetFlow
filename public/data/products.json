@@ -7,7 +7,7 @@
     "design": "Flag Signature",
     "designId": "d001",
     "category": "Remeras",
-    "price": 2500,
+    "price": 1290,
     "currency": "UYU",
     "colors": [
       {
@@ -45,7 +45,7 @@
       "destacado"
     ],
     "page": 1,
-    "description": "Remera de frisa con estampa Flag Signature de Tommy Hilfiger. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Flag Signature de Tommy Hilfiger. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d001-buzo",
@@ -229,7 +229,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 1,
-    "description": "Short de frisa con estampa Flag Signature de Tommy Hilfiger. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Flag Signature de Tommy Hilfiger. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d001-campera",
@@ -321,7 +321,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 3,
-    "description": "Remera de frisa con estampa NYC 1985 de Tommy Hilfiger. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa NYC 1985 de Tommy Hilfiger. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d003-buzo",
@@ -505,7 +505,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 3,
-    "description": "Short de frisa con estampa NYC 1985 de Tommy Hilfiger. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa NYC 1985 de Tommy Hilfiger. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d003-campera",
@@ -597,7 +597,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 5,
-    "description": "Remera de frisa con estampa NYC 1985 Tonal de Tommy Hilfiger. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa NYC 1985 Tonal de Tommy Hilfiger. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d005-buzo",
@@ -781,7 +781,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 5,
-    "description": "Short de frisa con estampa NYC 1985 Tonal de Tommy Hilfiger. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa NYC 1985 Tonal de Tommy Hilfiger. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d005-campera",
@@ -873,7 +873,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 7,
-    "description": "Remera de frisa con estampa Est 1985 de Tommy Hilfiger. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Est 1985 de Tommy Hilfiger. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d007-buzo",
@@ -1057,7 +1057,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 7,
-    "description": "Short de frisa con estampa Est 1985 de Tommy Hilfiger. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Est 1985 de Tommy Hilfiger. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d007-campera",
@@ -1149,7 +1149,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 9,
-    "description": "Remera de frisa con estampa Est 1985 Tonal de Tommy Hilfiger. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Est 1985 Tonal de Tommy Hilfiger. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d009-buzo",
@@ -1333,7 +1333,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 9,
-    "description": "Short de frisa con estampa Est 1985 Tonal de Tommy Hilfiger. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Est 1985 Tonal de Tommy Hilfiger. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d009-campera",
@@ -1425,7 +1425,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 11,
-    "description": "Remera de frisa con estampa Classic Flag de Tommy Hilfiger. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Classic Flag de Tommy Hilfiger. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d011-buzo",
@@ -1609,7 +1609,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 11,
-    "description": "Short de frisa con estampa Classic Flag de Tommy Hilfiger. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Classic Flag de Tommy Hilfiger. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d011-campera",
@@ -1701,7 +1701,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 13,
-    "description": "Remera de frisa con estampa Classic Flag Tonal de Tommy Hilfiger. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Classic Flag Tonal de Tommy Hilfiger. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d013-buzo",
@@ -1885,7 +1885,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 13,
-    "description": "Short de frisa con estampa Classic Flag Tonal de Tommy Hilfiger. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Classic Flag Tonal de Tommy Hilfiger. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d013-campera",
@@ -1977,7 +1977,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 15,
-    "description": "Remera de frisa con estampa Croc Outline White de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Croc Outline White de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d015-buzo",
@@ -2163,7 +2163,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 15,
-    "description": "Short de frisa con estampa Croc Outline White de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Croc Outline White de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d015-campera",
@@ -2255,7 +2255,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 17,
-    "description": "Remera de frisa con estampa Croc Outline Navy de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Croc Outline Navy de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d017-buzo",
@@ -2439,7 +2439,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 17,
-    "description": "Short de frisa con estampa Croc Outline Navy de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Croc Outline Navy de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d017-campera",
@@ -2531,7 +2531,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 19,
-    "description": "Remera de frisa con estampa Croc Outline Green de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Croc Outline Green de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d019-buzo",
@@ -2715,7 +2715,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 19,
-    "description": "Short de frisa con estampa Croc Outline Green de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Croc Outline Green de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d019-campera",
@@ -2807,7 +2807,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 21,
-    "description": "Remera de frisa con estampa Croc Filled Green de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Croc Filled Green de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d021-buzo",
@@ -2991,7 +2991,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 21,
-    "description": "Short de frisa con estampa Croc Filled Green de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Croc Filled Green de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d021-campera",
@@ -3083,7 +3083,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 23,
-    "description": "Remera de frisa con estampa Croc Filled Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Croc Filled Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d023-buzo",
@@ -3267,7 +3267,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 23,
-    "description": "Short de frisa con estampa Croc Filled Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Croc Filled Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d023-campera",
@@ -3359,7 +3359,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 25,
-    "description": "Remera de frisa con estampa Roland Garros Club de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Roland Garros Club de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d025-buzo",
@@ -3543,7 +3543,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 25,
-    "description": "Short de frisa con estampa Roland Garros Club de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Roland Garros Club de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d025-campera",
@@ -3635,7 +3635,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 27,
-    "description": "Remera de frisa con estampa Roland Garros Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Roland Garros Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d027-buzo",
@@ -3819,7 +3819,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 27,
-    "description": "Short de frisa con estampa Roland Garros Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Roland Garros Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d027-campera",
@@ -3911,7 +3911,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 29,
-    "description": "Remera de frisa con estampa Croc Arch de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Croc Arch de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d029-buzo",
@@ -4095,7 +4095,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 29,
-    "description": "Short de frisa con estampa Croc Arch de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Croc Arch de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d029-campera",
@@ -4187,7 +4187,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 31,
-    "description": "Remera de frisa con estampa Croc Arch Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Croc Arch Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d031-buzo",
@@ -4371,7 +4371,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 31,
-    "description": "Short de frisa con estampa Croc Arch Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Croc Arch Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d031-campera",
@@ -4463,7 +4463,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 33,
-    "description": "Remera de frisa con estampa Croc Bold de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Croc Bold de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d033-buzo",
@@ -4647,7 +4647,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 33,
-    "description": "Short de frisa con estampa Croc Bold de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Croc Bold de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d033-campera",
@@ -4739,7 +4739,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 35,
-    "description": "Remera de frisa con estampa Croc Bold Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Croc Bold Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d035-buzo",
@@ -4923,7 +4923,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 35,
-    "description": "Short de frisa con estampa Croc Bold Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Croc Bold Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d035-campera",
@@ -5015,7 +5015,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 37,
-    "description": "Remera de frisa con estampa Framed Box de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Framed Box de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d037-buzo",
@@ -5199,7 +5199,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 37,
-    "description": "Short de frisa con estampa Framed Box de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Framed Box de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d037-campera",
@@ -5291,7 +5291,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 39,
-    "description": "Remera de frisa con estampa Framed Box Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Framed Box Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d039-buzo",
@@ -5475,7 +5475,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 39,
-    "description": "Short de frisa con estampa Framed Box Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Framed Box Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d039-campera",
@@ -5567,7 +5567,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 41,
-    "description": "Remera de frisa con estampa Geometric Dots de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Geometric Dots de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d041-buzo",
@@ -5751,7 +5751,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 41,
-    "description": "Short de frisa con estampa Geometric Dots de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Geometric Dots de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d041-campera",
@@ -5843,7 +5843,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 43,
-    "description": "Remera de frisa con estampa Geometric Dots Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Geometric Dots Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d043-buzo",
@@ -6027,7 +6027,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 43,
-    "description": "Short de frisa con estampa Geometric Dots Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Geometric Dots Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d043-campera",
@@ -6119,7 +6119,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 45,
-    "description": "Remera de frisa con estampa Minimal Wordmark de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Minimal Wordmark de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d045-buzo",
@@ -6303,7 +6303,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 45,
-    "description": "Short de frisa con estampa Minimal Wordmark de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Minimal Wordmark de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d045-campera",
@@ -6395,7 +6395,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 47,
-    "description": "Remera de frisa con estampa Minimal Wordmark Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Minimal Wordmark Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d047-buzo",
@@ -6579,7 +6579,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 47,
-    "description": "Short de frisa con estampa Minimal Wordmark Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Minimal Wordmark Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d047-campera",
@@ -6671,7 +6671,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 49,
-    "description": "Remera de frisa con estampa Origami Croc de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Origami Croc de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d049-buzo",
@@ -6855,7 +6855,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 49,
-    "description": "Short de frisa con estampa Origami Croc de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Origami Croc de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d049-campera",
@@ -6947,7 +6947,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 51,
-    "description": "Remera de frisa con estampa Origami Croc Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Origami Croc Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d051-buzo",
@@ -7131,7 +7131,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 51,
-    "description": "Short de frisa con estampa Origami Croc Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Origami Croc Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d051-campera",
@@ -7223,7 +7223,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 53,
-    "description": "Remera de frisa con estampa Line Art Croc de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Line Art Croc de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d053-buzo",
@@ -7407,7 +7407,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 53,
-    "description": "Short de frisa con estampa Line Art Croc de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Line Art Croc de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d053-campera",
@@ -7499,7 +7499,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 55,
-    "description": "Remera de frisa con estampa Line Art Croc Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Line Art Croc Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d055-buzo",
@@ -7683,7 +7683,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 55,
-    "description": "Short de frisa con estampa Line Art Croc Tonal de Lacoste. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Line Art Croc Tonal de Lacoste. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d055-campera",
@@ -7775,7 +7775,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 57,
-    "description": "Remera de frisa con estampa CK Monogram Outline de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa CK Monogram Outline de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d057-buzo",
@@ -7961,7 +7961,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 57,
-    "description": "Short de frisa con estampa CK Monogram Outline de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa CK Monogram Outline de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d057-campera",
@@ -8053,7 +8053,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 59,
-    "description": "Remera de frisa con estampa CK Monogram Tonal de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa CK Monogram Tonal de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d059-buzo",
@@ -8237,7 +8237,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 59,
-    "description": "Short de frisa con estampa CK Monogram Tonal de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa CK Monogram Tonal de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d059-campera",
@@ -8329,7 +8329,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 61,
-    "description": "Remera de frisa con estampa Jeans Est 1968 de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Jeans Est 1968 de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d061-buzo",
@@ -8513,7 +8513,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 61,
-    "description": "Short de frisa con estampa Jeans Est 1968 de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Jeans Est 1968 de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d061-campera",
@@ -8605,7 +8605,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 63,
-    "description": "Remera de frisa con estampa Jeans Est 1968 Tonal de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Jeans Est 1968 Tonal de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d063-buzo",
@@ -8789,7 +8789,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 63,
-    "description": "Short de frisa con estampa Jeans Est 1968 Tonal de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Jeans Est 1968 Tonal de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d063-campera",
@@ -8881,7 +8881,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 65,
-    "description": "Remera de frisa con estampa Big K de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Big K de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d065-buzo",
@@ -9065,7 +9065,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 65,
-    "description": "Short de frisa con estampa Big K de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Big K de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d065-campera",
@@ -9157,7 +9157,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 67,
-    "description": "Remera de frisa con estampa Big K Tonal de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Big K Tonal de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d067-buzo",
@@ -9341,7 +9341,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 67,
-    "description": "Short de frisa con estampa Big K Tonal de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Big K Tonal de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d067-campera",
@@ -9433,7 +9433,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 69,
-    "description": "Remera de frisa con estampa New York Minimal de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa New York Minimal de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d069-buzo",
@@ -9617,7 +9617,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 69,
-    "description": "Short de frisa con estampa New York Minimal de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa New York Minimal de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d069-campera",
@@ -9709,7 +9709,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 71,
-    "description": "Remera de frisa con estampa New York Box de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa New York Box de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d071-buzo",
@@ -9893,7 +9893,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 71,
-    "description": "Short de frisa con estampa New York Box de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa New York Box de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d071-campera",
@@ -9985,7 +9985,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 73,
-    "description": "Remera de frisa con estampa Classic CK de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Classic CK de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d073-buzo",
@@ -10169,7 +10169,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 73,
-    "description": "Short de frisa con estampa Classic CK de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Classic CK de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d073-campera",
@@ -10261,7 +10261,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 75,
-    "description": "Remera de frisa con estampa Classic CK Tonal de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Classic CK Tonal de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d075-buzo",
@@ -10445,7 +10445,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 75,
-    "description": "Short de frisa con estampa Classic CK Tonal de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Classic CK Tonal de Calvin Klein. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d075-campera",
@@ -10537,7 +10537,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 77,
-    "description": "Remera de frisa con estampa EA7 Classic de EA7 Emporio Armani. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa EA7 Classic de EA7 Emporio Armani. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d077-buzo",
@@ -10723,7 +10723,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 77,
-    "description": "Short de frisa con estampa EA7 Classic de EA7 Emporio Armani. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa EA7 Classic de EA7 Emporio Armani. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d077-campera",
@@ -10815,7 +10815,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 79,
-    "description": "Remera de frisa con estampa EA7 Classic Tonal de EA7 Emporio Armani. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa EA7 Classic Tonal de EA7 Emporio Armani. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d079-buzo",
@@ -10999,7 +10999,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 79,
-    "description": "Short de frisa con estampa EA7 Classic Tonal de EA7 Emporio Armani. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa EA7 Classic Tonal de EA7 Emporio Armani. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d079-campera",
@@ -11091,7 +11091,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 81,
-    "description": "Remera de frisa con estampa AX Grid Box de Armani Exchange. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa AX Grid Box de Armani Exchange. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d081-buzo",
@@ -11277,7 +11277,7 @@
       "destacado"
     ],
     "page": 81,
-    "description": "Short de frisa con estampa AX Grid Box de Armani Exchange. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa AX Grid Box de Armani Exchange. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d081-campera",
@@ -11369,7 +11369,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 83,
-    "description": "Remera de frisa con estampa AX Grid Box Tonal de Armani Exchange. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa AX Grid Box Tonal de Armani Exchange. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d083-buzo",
@@ -11553,7 +11553,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 83,
-    "description": "Short de frisa con estampa AX Grid Box Tonal de Armani Exchange. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa AX Grid Box Tonal de Armani Exchange. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d083-campera",
@@ -11645,7 +11645,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 85,
-    "description": "Remera de frisa con estampa AX Split Logo de Armani Exchange. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa AX Split Logo de Armani Exchange. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d085-buzo",
@@ -11829,7 +11829,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 85,
-    "description": "Short de frisa con estampa AX Split Logo de Armani Exchange. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa AX Split Logo de Armani Exchange. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d085-campera",
@@ -11921,7 +11921,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 87,
-    "description": "Remera de frisa con estampa AX Split Logo Tonal de Armani Exchange. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa AX Split Logo Tonal de Armani Exchange. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d087-buzo",
@@ -12105,7 +12105,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 87,
-    "description": "Short de frisa con estampa AX Split Logo Tonal de Armani Exchange. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa AX Split Logo Tonal de Armani Exchange. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d087-campera",
@@ -12197,7 +12197,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 89,
-    "description": "Remera de frisa con estampa Jumpman Arch de Jordan. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Jumpman Arch de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d089-buzo",
@@ -12381,7 +12381,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 89,
-    "description": "Short de frisa con estampa Jumpman Arch de Jordan. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Jumpman Arch de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d089-campera",
@@ -12475,7 +12475,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 91,
-    "description": "Remera de frisa con estampa Jumpman Arch Tonal de Jordan. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Jumpman Arch Tonal de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d091-buzo",
@@ -12659,7 +12659,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 91,
-    "description": "Short de frisa con estampa Jumpman Arch Tonal de Jordan. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Jumpman Arch Tonal de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d091-campera",
@@ -12751,7 +12751,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 93,
-    "description": "Remera de frisa con estampa Red Jumpman de Jordan. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Red Jumpman de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d093-buzo",
@@ -12935,7 +12935,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 93,
-    "description": "Short de frisa con estampa Red Jumpman de Jordan. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Red Jumpman de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d093-campera",
@@ -13027,7 +13027,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 95,
-    "description": "Remera de frisa con estampa Red Jumpman Tonal de Jordan. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Red Jumpman Tonal de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d095-buzo",
@@ -13211,7 +13211,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 95,
-    "description": "Short de frisa con estampa Red Jumpman Tonal de Jordan. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Red Jumpman Tonal de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d095-campera",
@@ -13303,7 +13303,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 97,
-    "description": "Remera de frisa con estampa Flight Triangle de Jordan. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Flight Triangle de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d097-buzo",
@@ -13487,7 +13487,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 97,
-    "description": "Short de frisa con estampa Flight Triangle de Jordan. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Flight Triangle de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d097-campera",
@@ -13579,7 +13579,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 99,
-    "description": "Remera de frisa con estampa Flight Triangle Tonal de Jordan. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Flight Triangle Tonal de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d099-buzo",
@@ -13763,7 +13763,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 99,
-    "description": "Short de frisa con estampa Flight Triangle Tonal de Jordan. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Flight Triangle Tonal de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d099-campera",
@@ -13855,7 +13855,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 101,
-    "description": "Remera de frisa con estampa Flight Classic de Jordan. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Flight Classic de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d101-buzo",
@@ -14039,7 +14039,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 101,
-    "description": "Short de frisa con estampa Flight Classic de Jordan. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Flight Classic de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d101-campera",
@@ -14131,7 +14131,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 103,
-    "description": "Remera de frisa con estampa Flight Red Jumpman de Jordan. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Flight Red Jumpman de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d103-buzo",
@@ -14315,7 +14315,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 103,
-    "description": "Short de frisa con estampa Flight Red Jumpman de Jordan. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Flight Red Jumpman de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d103-campera",
@@ -14407,7 +14407,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 105,
-    "description": "Remera de frisa con estampa Flight White Jumpman de Jordan. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Flight White Jumpman de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d105-buzo",
@@ -14591,7 +14591,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 105,
-    "description": "Short de frisa con estampa Flight White Jumpman de Jordan. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Flight White Jumpman de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d105-campera",
@@ -14683,7 +14683,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 107,
-    "description": "Remera de frisa con estampa Nike Air Wings de Jordan. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Nike Air Wings de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d107-buzo",
@@ -14867,7 +14867,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 107,
-    "description": "Short de frisa con estampa Nike Air Wings de Jordan. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Nike Air Wings de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d107-campera",
@@ -14959,7 +14959,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 109,
-    "description": "Remera de frisa con estampa Nike Air Wings Red de Jordan. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Nike Air Wings Red de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d109-buzo",
@@ -15143,7 +15143,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 109,
-    "description": "Short de frisa con estampa Nike Air Wings Red de Jordan. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Nike Air Wings Red de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d109-campera",
@@ -15235,7 +15235,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 111,
-    "description": "Remera de frisa con estampa Varsity Outline de Jordan. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Varsity Outline de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d111-buzo",
@@ -15419,7 +15419,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 111,
-    "description": "Short de frisa con estampa Varsity Outline de Jordan. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Varsity Outline de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d111-campera",
@@ -15511,7 +15511,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 113,
-    "description": "Remera de frisa con estampa Varsity Outline Tonal de Jordan. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Varsity Outline Tonal de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d113-buzo",
@@ -15695,7 +15695,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 113,
-    "description": "Short de frisa con estampa Varsity Outline Tonal de Jordan. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Varsity Outline Tonal de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d113-campera",
@@ -15787,7 +15787,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 115,
-    "description": "Remera de frisa con estampa Flight Script de Jordan. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Flight Script de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d115-buzo",
@@ -15971,7 +15971,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 115,
-    "description": "Short de frisa con estampa Flight Script de Jordan. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Flight Script de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d115-campera",
@@ -16063,7 +16063,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 117,
-    "description": "Remera de frisa con estampa Flight Script Tonal de Jordan. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Flight Script Tonal de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d117-buzo",
@@ -16247,7 +16247,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 117,
-    "description": "Short de frisa con estampa Flight Script Tonal de Jordan. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Flight Script Tonal de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d117-campera",
@@ -16339,7 +16339,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 119,
-    "description": "Remera de frisa con estampa Purple Air Jumpman de Jordan. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Purple Air Jumpman de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d119-buzo",
@@ -16523,7 +16523,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 119,
-    "description": "Short de frisa con estampa Purple Air Jumpman de Jordan. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Purple Air Jumpman de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d119-campera",
@@ -16615,7 +16615,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 121,
-    "description": "Remera de frisa con estampa Purple Air Jumpman Alt de Jordan. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Purple Air Jumpman Alt de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d121-buzo",
@@ -16799,7 +16799,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 121,
-    "description": "Short de frisa con estampa Purple Air Jumpman Alt de Jordan. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Purple Air Jumpman Alt de Jordan. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d121-campera",
@@ -16893,7 +16893,7 @@
       "destacado"
     ],
     "page": 123,
-    "description": "Remera de frisa con estampa Air Max Swoosh de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Air Max Swoosh de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d123-buzo",
@@ -17077,7 +17077,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 123,
-    "description": "Short de frisa con estampa Air Max Swoosh de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Air Max Swoosh de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d123-campera",
@@ -17169,7 +17169,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 125,
-    "description": "Remera de frisa con estampa Air Max Swoosh Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Air Max Swoosh Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d125-buzo",
@@ -17353,7 +17353,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 125,
-    "description": "Short de frisa con estampa Air Max Swoosh Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Air Max Swoosh Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d125-campera",
@@ -17445,7 +17445,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 127,
-    "description": "Remera de frisa con estampa MAX Bold de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa MAX Bold de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d127-buzo",
@@ -17629,7 +17629,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 127,
-    "description": "Short de frisa con estampa MAX Bold de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa MAX Bold de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d127-campera",
@@ -17721,7 +17721,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 129,
-    "description": "Remera de frisa con estampa MAX Bold Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa MAX Bold Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d129-buzo",
@@ -17905,7 +17905,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 129,
-    "description": "Short de frisa con estampa MAX Bold Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa MAX Bold Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d129-campera",
@@ -17997,7 +17997,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 131,
-    "description": "Remera de frisa con estampa Red Futura de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Red Futura de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d131-buzo",
@@ -18181,7 +18181,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 131,
-    "description": "Short de frisa con estampa Red Futura de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Red Futura de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d131-campera",
@@ -18273,7 +18273,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 133,
-    "description": "Remera de frisa con estampa Classic Futura Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Classic Futura Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d133-buzo",
@@ -18457,7 +18457,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 133,
-    "description": "Short de frisa con estampa Classic Futura Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Classic Futura Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d133-campera",
@@ -18549,7 +18549,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 135,
-    "description": "Remera de frisa con estampa Classic Futura de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Classic Futura de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d135-buzo",
@@ -18733,7 +18733,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 135,
-    "description": "Short de frisa con estampa Classic Futura de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Classic Futura de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d135-campera",
@@ -18825,7 +18825,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 137,
-    "description": "Remera de frisa con estampa Varsity Block de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Varsity Block de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d137-buzo",
@@ -19009,7 +19009,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 137,
-    "description": "Short de frisa con estampa Varsity Block de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Varsity Block de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d137-campera",
@@ -19101,7 +19101,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 139,
-    "description": "Remera de frisa con estampa Varsity Block Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Varsity Block Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d139-buzo",
@@ -19285,7 +19285,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 139,
-    "description": "Short de frisa con estampa Varsity Block Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Varsity Block Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d139-campera",
@@ -19377,7 +19377,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 141,
-    "description": "Remera de frisa con estampa Air Big Swoosh de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Air Big Swoosh de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d141-buzo",
@@ -19561,7 +19561,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 141,
-    "description": "Short de frisa con estampa Air Big Swoosh de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Air Big Swoosh de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d141-campera",
@@ -19653,7 +19653,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 143,
-    "description": "Remera de frisa con estampa Air Big Swoosh Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Air Big Swoosh Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d143-buzo",
@@ -19837,7 +19837,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 143,
-    "description": "Short de frisa con estampa Air Big Swoosh Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Air Big Swoosh Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d143-campera",
@@ -19929,7 +19929,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 145,
-    "description": "Remera de frisa con estampa Just Do It Vertical de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Just Do It Vertical de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d145-buzo",
@@ -20113,7 +20113,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 145,
-    "description": "Short de frisa con estampa Just Do It Vertical de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Just Do It Vertical de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d145-campera",
@@ -20205,7 +20205,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 147,
-    "description": "Remera de frisa con estampa Just Do It Vertical Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Just Do It Vertical Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d147-buzo",
@@ -20389,7 +20389,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 147,
-    "description": "Short de frisa con estampa Just Do It Vertical Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Just Do It Vertical Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d147-campera",
@@ -20481,7 +20481,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 149,
-    "description": "Remera de frisa con estampa Just Do It Swoosh de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Just Do It Swoosh de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d149-buzo",
@@ -20665,7 +20665,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 149,
-    "description": "Short de frisa con estampa Just Do It Swoosh de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Just Do It Swoosh de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d149-campera",
@@ -20757,7 +20757,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 151,
-    "description": "Remera de frisa con estampa Just Do It Swoosh Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Just Do It Swoosh Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d151-buzo",
@@ -20941,7 +20941,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 151,
-    "description": "Short de frisa con estampa Just Do It Swoosh Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Just Do It Swoosh Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d151-campera",
@@ -21033,7 +21033,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 153,
-    "description": "Remera de frisa con estampa Drip Red de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Drip Red de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d153-buzo",
@@ -21217,7 +21217,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 153,
-    "description": "Short de frisa con estampa Drip Red de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Drip Red de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d153-campera",
@@ -21309,7 +21309,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 155,
-    "description": "Remera de frisa con estampa Drip Red Alt de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Drip Red Alt de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d155-buzo",
@@ -21493,7 +21493,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 155,
-    "description": "Short de frisa con estampa Drip Red Alt de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Drip Red Alt de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d155-campera",
@@ -21585,7 +21585,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 157,
-    "description": "Remera de frisa con estampa Triple Swoosh de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Triple Swoosh de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d157-buzo",
@@ -21769,7 +21769,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 157,
-    "description": "Short de frisa con estampa Triple Swoosh de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Triple Swoosh de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d157-campera",
@@ -21861,7 +21861,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 159,
-    "description": "Remera de frisa con estampa Triple Swoosh Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Triple Swoosh Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d159-buzo",
@@ -22045,7 +22045,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 159,
-    "description": "Short de frisa con estampa Triple Swoosh Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Triple Swoosh Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d159-campera",
@@ -22137,7 +22137,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 161,
-    "description": "Remera de frisa con estampa Just Do It USA de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Just Do It USA de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d161-buzo",
@@ -22321,7 +22321,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 161,
-    "description": "Short de frisa con estampa Just Do It USA de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Just Do It USA de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d161-campera",
@@ -22413,7 +22413,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 163,
-    "description": "Remera de frisa con estampa Just Do It USA Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Just Do It USA Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d163-buzo",
@@ -22597,7 +22597,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 163,
-    "description": "Short de frisa con estampa Just Do It USA Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Just Do It USA Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d163-campera",
@@ -22689,7 +22689,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 165,
-    "description": "Remera de frisa con estampa Just Do It Orange de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Just Do It Orange de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d165-buzo",
@@ -22873,7 +22873,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 165,
-    "description": "Short de frisa con estampa Just Do It Orange de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Just Do It Orange de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d165-campera",
@@ -22965,7 +22965,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 167,
-    "description": "Remera de frisa con estampa Just Do It Orange Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Just Do It Orange Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d167-buzo",
@@ -23149,7 +23149,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 167,
-    "description": "Short de frisa con estampa Just Do It Orange Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Just Do It Orange Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d167-campera",
@@ -23241,7 +23241,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 169,
-    "description": "Remera de frisa con estampa Sportswear Company de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Sportswear Company de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d169-buzo",
@@ -23425,7 +23425,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 169,
-    "description": "Short de frisa con estampa Sportswear Company de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Sportswear Company de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d169-campera",
@@ -23517,7 +23517,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 171,
-    "description": "Remera de frisa con estampa Sportswear Company Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Sportswear Company Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d171-buzo",
@@ -23701,7 +23701,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 171,
-    "description": "Short de frisa con estampa Sportswear Company Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Sportswear Company Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d171-campera",
@@ -23793,7 +23793,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 173,
-    "description": "Remera de frisa con estampa Air Classic de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Air Classic de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d173-buzo",
@@ -23977,7 +23977,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 173,
-    "description": "Short de frisa con estampa Air Classic de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Air Classic de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d173-campera",
@@ -24069,7 +24069,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 175,
-    "description": "Remera de frisa con estampa Air Classic Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Air Classic Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d175-buzo",
@@ -24253,7 +24253,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 175,
-    "description": "Short de frisa con estampa Air Classic Tonal de Nike. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Air Classic Tonal de Nike. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d175-campera",
@@ -24347,7 +24347,7 @@
       "destacado"
     ],
     "page": 177,
-    "description": "Remera de frisa con estampa Monogram Box Dark de Guess. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Monogram Box Dark de Guess. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d177-buzo",
@@ -24531,7 +24531,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 177,
-    "description": "Short de frisa con estampa Monogram Box Dark de Guess. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Monogram Box Dark de Guess. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d177-campera",
@@ -24623,7 +24623,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 179,
-    "description": "Remera de frisa con estampa Monogram Box Light de Guess. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Monogram Box Light de Guess. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d179-buzo",
@@ -24807,7 +24807,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 179,
-    "description": "Short de frisa con estampa Monogram Box Light de Guess. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Monogram Box Light de Guess. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d179-campera",
@@ -24899,7 +24899,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 181,
-    "description": "Remera de frisa con estampa Los Angeles Box de Guess. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Los Angeles Box de Guess. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d181-buzo",
@@ -25083,7 +25083,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 181,
-    "description": "Short de frisa con estampa Los Angeles Box de Guess. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Los Angeles Box de Guess. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d181-campera",
@@ -25175,7 +25175,7 @@
     "model3d": "tshirt",
     "tags": [],
     "page": 183,
-    "description": "Remera de frisa con estampa Los Angeles Box Tonal de Guess. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Los Angeles Box Tonal de Guess. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d183-buzo",
@@ -25359,7 +25359,7 @@
     "model3d": "shorts",
     "tags": [],
     "page": 183,
-    "description": "Short de frisa con estampa Los Angeles Box Tonal de Guess. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Los Angeles Box Tonal de Guess. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d183-campera",
@@ -25453,7 +25453,7 @@
       "nuevo"
     ],
     "page": 185,
-    "description": "Remera de frisa con estampa Los Angeles Minimal de Guess. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Los Angeles Minimal de Guess. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d185-buzo",
@@ -25645,7 +25645,7 @@
       "nuevo"
     ],
     "page": 185,
-    "description": "Short de frisa con estampa Los Angeles Minimal de Guess. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Los Angeles Minimal de Guess. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d185-campera",
@@ -25741,7 +25741,7 @@
       "nuevo"
     ],
     "page": 187,
-    "description": "Remera de frisa con estampa Los Angeles Minimal Tonal de Guess. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Los Angeles Minimal Tonal de Guess. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d187-buzo",
@@ -25933,7 +25933,7 @@
       "nuevo"
     ],
     "page": 187,
-    "description": "Short de frisa con estampa Los Angeles Minimal Tonal de Guess. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa Los Angeles Minimal Tonal de Guess. Disponible en Negro y Gris."
   },
   {
     "id": "sf-d187-campera",

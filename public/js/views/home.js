@@ -6,12 +6,22 @@ import { bindProductCardEvents, esc, renderProductCard } from '../ui.js';
 export function renderHome(app) {
   const products = state.products;
 
-  // Categorías con conteo y thumbnail
+  // Categorías con conteo y thumbnail variado (evitando repetir siempre la misma marca/color)
   const catMap = new Map();
+  const usedCatBrands = new Set();
   for (const p of products) {
     const c = p.category || 'Otros';
-    if (!catMap.has(c)) catMap.set(c, { name: c, count: 0, thumb: p.thumb });
-    catMap.get(c).count++;
+    if (!catMap.has(c)) {
+      catMap.set(c, { name: c, count: 0, thumb: p.thumb, pickedBrand: false });
+    }
+    const entry = catMap.get(c);
+    entry.count++;
+    if (!entry.pickedBrand && p.brand && !usedCatBrands.has(p.brand)) {
+      const altColor = (catMap.size % 2 === 0 && p.colors?.[1]?.thumb) ? p.colors[1].thumb : p.thumb;
+      entry.thumb = altColor || p.thumb;
+      entry.pickedBrand = true;
+      usedCatBrands.add(p.brand);
+    }
   }
   const categories = [...catMap.values()].sort((a, b) => b.count - a.count).slice(0, 8);
 
@@ -32,14 +42,27 @@ export function renderHome(app) {
   const newestList = newest.length >= 4 ? newest : products.slice(-8).reverse();
 
   const s = SITE_SETTINGS.store || {};
+  const contact = SITE_SETTINGS.contact || {};
   const storeName = getStoreName();
   const marqueeText = s.marqueeText || 'NUEVOS DROPS ✦ ENVÍOS A TODO URUGUAY ✦ 3 CUOTAS SIN INTERÉS ✦ 10% OFF TRANSFERENCIA';
+  const transferPct = Number(STORE_CONFIG.transferDiscountPct || 0);
+  const showroomLabel = contact.showroomName || 'Showroom Montevideo';
+  const zeroInterestInst = Object.entries(STORE_CONFIG.creditInstallments || {})
+    .filter(([, rate]) => Number(rate) === 0)
+    .map(([n]) => Number(n))
+    .sort((a, b) => b - a)[0] || 1;
+  const payTitle = zeroInterestInst > 1 ? `${zeroInterestInst} cuotas sin interés` : 'Múltiples medios de pago';
+  const payDesc = transferPct > 0
+    ? `Pagá con tarjetas, Mercado Pago, Abitab/Redpagos o ${transferPct}% OFF por transferencia.`
+    : `Pagá con tarjetas, Mercado Pago, transferencia bancaria o Abitab/Redpagos.`;
 
   app.innerHTML = `
     <!-- Hero 3D -->
     <section class="hero">
       <div class="hero-bg-word" aria-hidden="true">${esc(storeName)}</div>
-      <div class="hero-canvas-wrap" id="hero-3d-wrap" aria-hidden="true"></div>
+      <div class="hero-canvas-wrap" id="hero-3d-wrap" aria-hidden="true">
+        <div class="hero-3d-loader" id="hero-3d-loader"><span class="loader-ring"></span></div>
+      </div>
       <div class="hero-overlay">
         <div class="hero-sticker">${esc(s.heroSticker || 'DROP 2026 · URUGUAY')}</div>
         <h1 class="hero-title">${esc(s.heroTitle || 'Tu estilo.')}<br/><span>${esc(s.heroTitleAccent || 'En la calle.')}</span></h1>
@@ -128,12 +151,12 @@ export function renderHome(app) {
         <div class="benefit-card">
           <div class="benefit-icon">🚚</div>
           <h3>Envío gratis</h3>
-          <p>En compras desde ${formatPrice(STORE_CONFIG.freeShippingFrom)} o retiro sin costo en Montevideo.</p>
+          <p>En compras desde ${formatPrice(STORE_CONFIG.freeShippingFrom)} o retiro sin costo en ${esc(showroomLabel)}.</p>
         </div>
         <div class="benefit-card">
           <div class="benefit-icon">💳</div>
-          <h3>3 cuotas sin interés</h3>
-          <p>Pagá con OCA, crédito, débito, Mercado Pago, Abitab/Redpagos o 10% OFF por transferencia.</p>
+          <h3>${esc(payTitle)}</h3>
+          <p>${esc(payDesc)}</p>
         </div>
         <div class="benefit-card">
           <div class="benefit-icon">🧍</div>

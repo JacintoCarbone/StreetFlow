@@ -205,7 +205,7 @@ export function renderCheckout(app) {
               <input type="radio" name="shipMethod" value="retiro" ${formState.shipping.metodo === 'retiro' ? 'checked' : ''} />
               <div>
                 <strong>🏪 Retiro en local</strong>
-                <span class="muted small">GRATIS · Showroom Montevideo</span>
+                <span class="muted small">GRATIS · ${esc(contact.showroomName || 'Showroom Montevideo')}</span>
               </div>
             </label>
           </div>
@@ -240,6 +240,12 @@ export function renderCheckout(app) {
         </div>
       `;
     } else if (step === 2) {
+      const baseForInst = Math.max(0, t.subtotal - t.discount + t.shippingCost);
+      const installmentOpts = Object.entries(STORE_CONFIG.creditInstallments || { 1: 0, 3: 0, 6: 0.15 })
+        .map(([n, rate]) => [Number(n), Number(rate) || 0])
+        .filter(([n]) => n >= 1)
+        .sort((a, b) => a[0] - b[0]);
+
       stepContent = `
         <div class="checkout-panel">
           <h2>2. Elegí cómo pagar</h2>
@@ -274,9 +280,14 @@ export function renderCheckout(app) {
                 ${formState.payment.metodo === 'credito' ? `
                 <label class="field">Cuotas
                   <select id="card-cuotas" class="sf-select">
-                    <option value="1" ${Number(formState.payment.cuotas) === 1 ? 'selected' : ''}>1 cuota sin interés de ${formatPrice(t.total)}</option>
-                    <option value="3" ${Number(formState.payment.cuotas) === 3 ? 'selected' : ''}>3 cuotas sin interés</option>
-                    <option value="6" ${Number(formState.payment.cuotas) === 6 ? 'selected' : ''}>6 cuotas (+15% recargo)</option>
+                    ${installmentOpts.map(([n, rate]) => {
+                      const totalWithRate = Math.round(baseForInst * (1 + rate));
+                      const perMonth = Math.round(totalWithRate / n);
+                      const label = rate > 0
+                        ? `${n} cuotas de ${formatPrice(perMonth)} (+${Math.round(rate * 100)}%)`
+                        : `${n} cuota${n > 1 ? 's' : ''} sin interés de ${formatPrice(perMonth)}`;
+                      return `<option value="${n}" ${Number(formState.payment.cuotas) === n ? 'selected' : ''}>${esc(label)}</option>`;
+                    }).join('')}
                   </select>
                 </label>` : ''}
                 <div class="demo-hint-box">
@@ -312,13 +323,13 @@ export function renderCheckout(app) {
           ${formState.payment.metodo === 'abitab' ? `
             <div class="info-box">
               <h4>Redes de cobranza · Abitab / Redpagos</h4>
-              <p>Al confirmar la compra te generamos un <strong>código de cobranza</strong> (demo) para abonar en efectivo en cualquier local Abitab o Redpagos de Uruguay.</p>
+              <p>Al confirmar la compra te generamos un <strong>código de cobranza</strong> para abonar en efectivo en cualquier local Abitab o Redpagos de Uruguay.</p>
             </div>` : ''}
 
           ${formState.payment.metodo === 'efectivo' ? `
             <div class="info-box">
               <h4>Efectivo al retirar</h4>
-              <p>Pagás en pesos uruguayos ($U) directamente en el showroom de Montevideo al retirar tu pedido.</p>
+              <p>Pagás en pesos uruguayos ($U) directamente en <strong>${esc(contact.showroomName || 'el local')}</strong> (${esc(contact.address || 'Montevideo')}) al retirar tu pedido.</p>
             </div>` : ''}
 
           <div class="checkout-nav">
@@ -343,7 +354,7 @@ export function renderCheckout(app) {
               <h4>Entrega</h4>
               <p>${formState.shipping.metodo === 'envio'
                 ? `Envío a ${esc(formState.shipping.direccion)}, ${esc(formState.shipping.ciudad)}, ${esc(formState.shipping.departamento)} (CP ${esc(formState.shipping.cp)})`
-                : 'Retiro en Showroom StreetFlow Montevideo (Demo)'}</p>
+                : `Retiro en ${esc(contact.showroomName || 'Showroom Montevideo')} — ${esc(contact.address || 'Montevideo')}`}</p>
             </div>
             <div class="review-block">
               <h4>Medio de pago</h4>
@@ -403,7 +414,7 @@ export function renderCheckout(app) {
       r.addEventListener('change', () => {
         formState.shipping.metodo = r.value;
         if (formState.shipping.metodo === 'envio' && formState.payment.metodo === 'efectivo') {
-          formState.payment.metodo = 'debito';
+          formState.payment.metodo = getAvailableMethods('envio')[0]?.id || 'transferencia';
         }
         render();
       });
@@ -553,14 +564,16 @@ export function renderCheckout(app) {
       });
       const data = await res.json();
       if (res.ok && data.ok && data.order) {
-        saveOrderId(data.order.id);
+        const tok = data.orderToken || '';
+        saveOrderId(data.order.id, tok);
         clearCart();
         if (data.redirectUrl) {
           toast('Redirigiendo a Mercado Pago…', 'info');
           window.location.href = data.redirectUrl;
           return;
         }
-        window.location.hash = `#/pedido/${encodeURIComponent(data.order.id)}`;
+        const tokQs = tok ? `?t=${encodeURIComponent(tok)}` : '';
+        window.location.hash = `#/pedido/${encodeURIComponent(data.order.id)}${tokQs}`;
         return;
       }
       if (res.status === 402) {
@@ -568,7 +581,8 @@ export function renderCheckout(app) {
         toast(apiError, 'error');
       } else if (data.errores) {
         fieldErrors = data.errores;
-        apiError = 'Revisá los datos del pedido.';
+        const firstErr = Object.values(data.errores)[0];
+        apiError = typeof firstErr === 'string' ? firstErr : 'Revisá los datos del pedido.';
         const keys = Object.keys(data.errores);
         if (keys.some((k) => k.startsWith('customer') || k.startsWith('shipping'))) step = 1;
         else if (keys.some((k) => k.startsWith('payment'))) step = 2;
@@ -576,7 +590,7 @@ export function renderCheckout(app) {
         apiError = data.error || 'No se pudo procesar el pedido.';
       }
     } catch {
-      apiError = 'Error de conexión con el servidor local.';
+      apiError = 'Error de conexión con el servidor. Intentá nuevamente.';
     } finally {
       submitting = false;
       render();

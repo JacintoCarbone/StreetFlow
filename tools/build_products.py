@@ -33,12 +33,12 @@ DESIGN_IMG_DIR = PUBLIC_DIR / "img" / "designs"
 
 # Tipos de prenda en el orden fijo de la grilla 2x3 (coordenadas base para grid_y0 = 277)
 GARMENTS = [
-    {"slug": "remera",  "category": "Remeras",  "label": "Remera",  "model3d": "tshirt",    "rect": (0,   285, 282, 592)},
-    {"slug": "buzo",    "category": "Buzos",    "label": "Buzo",    "model3d": "crewneck",  "rect": (282, 285, 540, 592)},
-    {"slug": "hoodie",  "category": "Hoodies",  "label": "Hoodie",  "model3d": "hoodie",    "rect": (540, 282, 810, 592)},
-    {"slug": "jogger",  "category": "Joggers",  "label": "Jogger",  "model3d": "jogger",    "rect": (0,   598, 270, 915)},
-    {"slug": "short",   "category": "Shorts",   "label": "Short",   "model3d": "shorts",    "rect": (270, 598, 540, 915)},
-    {"slug": "campera", "category": "Camperas", "label": "Campera", "model3d": "ziphoodie", "rect": (540, 598, 810, 915)},
+    {"slug": "remera",  "category": "Remeras",  "label": "Remera",  "fabric": "algodón peinado", "model3d": "tshirt",    "rect": (0,   285, 282, 592)},
+    {"slug": "buzo",    "category": "Buzos",    "label": "Buzo",    "fabric": "frisa",           "model3d": "crewneck",  "rect": (282, 285, 540, 592)},
+    {"slug": "hoodie",  "category": "Hoodies",  "label": "Hoodie",  "fabric": "frisa",           "model3d": "hoodie",    "rect": (540, 282, 810, 592)},
+    {"slug": "jogger",  "category": "Joggers",  "label": "Jogger",  "fabric": "frisa",           "model3d": "jogger",    "rect": (0,   598, 270, 915)},
+    {"slug": "short",   "category": "Shorts",   "label": "Short",   "fabric": "algodón rústico", "model3d": "shorts",    "rect": (270, 598, 540, 915)},
+    {"slug": "campera", "category": "Camperas", "label": "Campera", "fabric": "frisa",           "model3d": "ziphoodie", "rect": (540, 598, 810, 915)},
 ]
 
 SIZES_DEFAULT = ["S", "M", "L", "XL", "XXL"]
@@ -339,7 +339,7 @@ def main():
                 "model3d": g["model3d"],
                 "tags": tags,
                 "page": first_page,
-                "description": f"{g['label']} de frisa con estampa {design} de {brand}. Disponible en {color_names_str}.",
+                "description": f"{g['label']} de {g['fabric']} con estampa {design} de {brand}. Disponible en {color_names_str}.",
             })
             brand_counter[brand] += 1
             cat_counter[g["category"]] += 1

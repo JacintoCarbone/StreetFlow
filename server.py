@@ -9,8 +9,10 @@ panel de administración (#/admin), pedidos en SQLite y pagos con Mercado Pago U
 
 import base64
 import copy
+import gzip
 import hashlib
 import hmac
+import html
 import json
 import mimetypes
 import os
@@ -27,7 +29,7 @@ import uuid
 from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from mp_client import mp_create_preference, mp_get_payment, mp_get_user, verify_mp_webhook_signature
 
@@ -44,10 +46,7 @@ SETTINGS_FILE = DATA_DIR / "settings.json"
 SECRETS_FILE = DATA_DIR / "secrets.json"
 
 STATE_LOCK = threading.Lock()
-CURRENT_YEAR = 2026
-CURRENT_MONTH = 12
 SESSION_TTL_SECONDS = 24 * 3600
-ADMIN_SESSIONS: dict[str, float] = {}
 LOGIN_MAX_FAILS = 5
 LOGIN_WINDOW_SECONDS = 300
 LOGIN_FAILS: dict[str, list[float]] = {}
@@ -298,11 +297,28 @@ def init_db():
                     mp_preference_id TEXT,
                     mp_payment_id TEXT,
                     mp_status TEXT,
+                    access_token TEXT,
                     payload_json TEXT
                 )
                 """
             )
+            # Migración suave si la tabla orders ya existía sin access_token
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(orders)").fetchall()}
+            if "access_token" not in cols:
+                conn.execute("ALTER TABLE orders ADD COLUMN access_token TEXT")
+
+            # Sesiones persistentes de admin (sobreviven reinicios del servidor)
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS admin_sessions (
+                    token TEXT PRIMARY KEY,
+                    expires_at REAL NOT NULL
+                )
+                """
+            )
+            conn.execute("DELETE FROM admin_sessions WHERE expires_at < ?", (time.time(),))
             conn.commit()
+
             # Migrar pedidos previos desde data/orders.json si existen
             if LEGACY_ORDERS_FILE.exists():
                 try:
@@ -312,11 +328,13 @@ def init_db():
                             if not isinstance(o, dict) or not o.get("id"):
                                 continue
                             pay = o.get("payment") or {}
+                            tok = o.get("accessToken") or secrets.token_urlsafe(18)
+                            clean_o = {k: v for k, v in o.items() if k != "accessToken"}
                             conn.execute(
                                 """
                                 INSERT OR IGNORE INTO orders
-                                (id, fecha, estado, total, payment_method, mp_preference_id, mp_payment_id, mp_status, payload_json)
-                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                (id, fecha, estado, total, payment_method, mp_preference_id, mp_payment_id, mp_status, access_token, payload_json)
+                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                                 """,
                                 (
                                     o["id"],
@@ -327,36 +345,50 @@ def init_db():
                                     pay.get("mpPreferenceId"),
                                     pay.get("mpPaymentId"),
                                     pay.get("mpStatus"),
-                                    json.dumps(o, ensure_ascii=False),
+                                    tok,
+                                    json.dumps(clean_o, ensure_ascii=False),
                                 ),
                             )
                         conn.commit()
                 except Exception:
                     pass
 
+            # Asegurar que pedidos viejos sin token tengan uno asignado
+            missing = conn.execute("SELECT id FROM orders WHERE access_token IS NULL OR access_token = ''").fetchall()
+            for r in missing:
+                conn.execute("UPDATE orders SET access_token = ? WHERE id = ?", (secrets.token_urlsafe(18), r["id"]))
+            if missing:
+                conn.commit()
 
-def db_insert_order(order: dict):
+
+def db_insert_order(order: dict, access_token: str | None = None):
     pay = order.get("payment") or {}
+    clean_order = {k: v for k, v in order.items() if k != "accessToken"}
     with _db_conn() as conn:
+        if not access_token:
+            row = conn.execute("SELECT access_token FROM orders WHERE id = ?", (order["id"],)).fetchone()
+            access_token = (row["access_token"] if row and row["access_token"] else None) or order.get("accessToken") or secrets.token_urlsafe(18)
         conn.execute(
             """
             INSERT OR REPLACE INTO orders
-            (id, fecha, estado, total, payment_method, mp_preference_id, mp_payment_id, mp_status, payload_json)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (id, fecha, estado, total, payment_method, mp_preference_id, mp_payment_id, mp_status, access_token, payload_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                order["id"],
-                order.get("fecha", ""),
-                order.get("estado", "pendiente"),
-                int(order.get("total") or 0),
+                clean_order["id"],
+                clean_order.get("fecha", ""),
+                clean_order.get("estado", "pendiente"),
+                int(clean_order.get("total") or 0),
                 pay.get("metodo", ""),
                 pay.get("mpPreferenceId"),
                 pay.get("mpPaymentId"),
                 pay.get("mpStatus"),
-                json.dumps(order, ensure_ascii=False),
+                access_token,
+                json.dumps(clean_order, ensure_ascii=False),
             ),
         )
         conn.commit()
+    return access_token
 
 
 def db_get_order(oid: str) -> dict | None:
@@ -365,6 +397,14 @@ def db_get_order(oid: str) -> dict | None:
         if not row:
             return None
         return json.loads(row["payload_json"])
+
+
+def db_get_order_with_token(oid: str) -> tuple[dict | None, str]:
+    with _db_conn() as conn:
+        row = conn.execute("SELECT payload_json, access_token FROM orders WHERE id = ?", (oid,)).fetchone()
+        if not row:
+            return None, ""
+        return json.loads(row["payload_json"]), str(row["access_token"] or "")
 
 
 def db_list_orders() -> list[dict]:
@@ -405,22 +445,46 @@ def verify_admin_password(password: str) -> bool:
 
 def create_session() -> str:
     now = time.time()
-    # Limpiar expiradas
-    for k in [tok for tok, exp in ADMIN_SESSIONS.items() if exp < now]:
-        ADMIN_SESSIONS.pop(k, None)
     token = secrets.token_urlsafe(32)
-    ADMIN_SESSIONS[token] = now + SESSION_TTL_SECONDS
+    with _db_conn() as conn:
+        conn.execute("DELETE FROM admin_sessions WHERE expires_at < ?", (now,))
+        conn.execute(
+            "INSERT OR REPLACE INTO admin_sessions (token, expires_at) VALUES (?, ?)",
+            (token, now + SESSION_TTL_SECONDS),
+        )
+        conn.commit()
     return token
 
 
 def is_valid_session(token: str | None) -> bool:
     if not token:
         return False
-    exp = ADMIN_SESSIONS.get(token)
-    if not exp or exp < time.time():
-        ADMIN_SESSIONS.pop(token, None)
-        return False
+    now = time.time()
+    with _db_conn() as conn:
+        row = conn.execute("SELECT expires_at FROM admin_sessions WHERE token = ?", (token,)).fetchone()
+        if not row or float(row["expires_at"]) < now:
+            if row:
+                conn.execute("DELETE FROM admin_sessions WHERE token = ?", (token,))
+                conn.commit()
+            return False
     return True
+
+
+def revoke_session(token: str | None):
+    if not token:
+        return
+    with _db_conn() as conn:
+        conn.execute("DELETE FROM admin_sessions WHERE token = ?", (token,))
+        conn.commit()
+
+
+def revoke_other_sessions(keep_token: str | None):
+    with _db_conn() as conn:
+        if keep_token:
+            conn.execute("DELETE FROM admin_sessions WHERE token != ?", (keep_token,))
+        else:
+            conn.execute("DELETE FROM admin_sessions")
+        conn.commit()
 
 
 def _extract_bearer(handler) -> str:
@@ -555,6 +619,7 @@ def process_checkout(payload: dict, base_url: str):
 
     clean_items = []
     subtotal = 0
+    requested_stock: dict[tuple[str, str], int] = {}
     if isinstance(items, list):
         for idx, it in enumerate(items):
             if not isinstance(it, dict):
@@ -577,6 +642,17 @@ def process_checkout(payload: dict, base_url: str):
             if allowed_sizes and size not in allowed_sizes:
                 errors[f"items.{idx}.size"] = f"Talle inválido para {prod.get('name', pid)}."
                 continue
+            stock_map = prod.get("stock")
+            if isinstance(stock_map, dict) and size in stock_map:
+                avail = max(0, int(stock_map.get(size) or 0))
+                need = requested_stock.get((pid, size), 0) + qty
+                if avail <= 0:
+                    errors[f"items.{idx}.stock"] = f"Sin stock en talle {size} para {prod.get('name', pid)}."
+                    continue
+                if need > avail:
+                    errors[f"items.{idx}.stock"] = f"Solo quedan {avail} unidad(es) en talle {size} de {prod.get('name', pid)}."
+                    continue
+                requested_stock[(pid, size)] = need
             color = str(it.get("color") or "").strip()
             if not color and prod.get("colors"):
                 color = prod["colors"][0].get("name", "")
@@ -657,9 +733,10 @@ def process_checkout(payload: dict, base_url: str):
             yy = int(m.group(2))
             if yy < 100:
                 yy += 2000
+            now_dt = datetime.now()
             if not (1 <= mm <= 12):
                 errors["payment.card.exp"] = "Mes de vencimiento inválido."
-            elif (yy < CURRENT_YEAR) or (yy == CURRENT_YEAR and mm < CURRENT_MONTH):
+            elif (yy < now_dt.year) or (yy == now_dt.year and mm < now_dt.month):
                 errors["payment.card.exp"] = "La tarjeta está vencida."
 
         expected_cvv_len = 4 if card_brand == "Amex" else 3
@@ -745,9 +822,31 @@ def process_checkout(payload: dict, base_url: str):
             "horario": contact.get("hours", ""),
         }
 
+    order_token = secrets.token_urlsafe(18)
     with STATE_LOCK:
+        # Re-verificar y descontar stock de forma atómica si hay productos con stock controlado
+        if requested_stock:
+            fresh_products = load_products()
+            fresh_map = {p["id"]: p for p in fresh_products if isinstance(p, dict) and "id" in p}
+            stock_errors = {}
+            for (pid, size), need in requested_stock.items():
+                p = fresh_map.get(pid)
+                smap = p.get("stock") if p else None
+                if isinstance(smap, dict) and size in smap:
+                    avail = max(0, int(smap.get(size) or 0))
+                    if need > avail:
+                        stock_errors[f"stock.{pid}.{size}"] = f"Stock insuficiente en talle {size} para {p.get('name', pid)}."
+            if stock_errors:
+                return 400, {"ok": False, "errores": stock_errors}
+            for (pid, size), need in requested_stock.items():
+                p = fresh_map.get(pid)
+                if p and isinstance(p.get("stock"), dict) and size in p["stock"]:
+                    p["stock"][size] = max(0, int(p["stock"][size]) - need)
+            save_products(fresh_products)
+
         existing_ids = db_existing_order_ids()
         order_id = generate_order_id(existing_ids)
+        showroom_label = f"{contact.get('showroomName', 'Showroom')} — {contact.get('address', 'Montevideo')}".strip(" —")
         order = {
             "id": order_id,
             "fecha": datetime.now(timezone.utc).astimezone().isoformat(),
@@ -771,7 +870,7 @@ def process_checkout(payload: dict, base_url: str):
             },
             "shipping": {
                 "metodo": ship_method,
-                "direccion": direccion if ship_method == "envio" else "Retiro en local",
+                "direccion": direccion if ship_method == "envio" else showroom_label,
                 "ciudad": ciudad if ship_method == "envio" else "Montevideo",
                 "departamento": departamento if ship_method == "envio" else "Montevideo",
                 "cp": cp if ship_method == "envio" else "11100",
@@ -786,19 +885,20 @@ def process_checkout(payload: dict, base_url: str):
                 "mpMode": mp_mode if mp_real else None,
             },
         }
-        db_insert_order(order)
+        db_insert_order(order, access_token=order_token)
 
     if mp_real:
-        pref = mp_create_preference(mp_token, order, settings, base_url)
+        order_for_mp = {**order, "accessToken": order_token}
+        pref = mp_create_preference(mp_token, order_for_mp, settings, base_url)
         if not pref.get("ok"):
             return 502, {"ok": False, "error": f"Error de Mercado Pago: {pref.get('error', 'No se pudo iniciar el pago.')}"}
         redirect_url = pref["sandbox_init_point"] if mp_mode == "sandbox" else pref["init_point"]
         with STATE_LOCK:
             order["payment"]["mpPreferenceId"] = pref["id"]
             order["payment"]["mpInitPoint"] = redirect_url
-            db_insert_order(order)
+            db_insert_order(order, access_token=order_token)
 
-    resp = {"ok": True, "order": order}
+    resp = {"ok": True, "order": order, "orderToken": order_token}
     if redirect_url:
         resp["redirectUrl"] = redirect_url
         resp["mpReal"] = True
@@ -842,13 +942,22 @@ def _sync_mp_payment(order_id: str | None, payment_id: str | None):
 
 # ---------------------------- Uploads y Productos --------------------------
 
+def _detect_image_magic(raw: bytes) -> str | None:
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if raw.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    if len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
 def handle_upload(payload: dict):
     filename = str(payload.get("filename") or "image.png")
     data_url = str(payload.get("dataUrl") or "")
-    m = re.match(r"^data:image/(png|jpeg|jpg|webp|svg\+xml);base64,(.+)$", data_url, re.S | re.I)
+    m = re.match(r"^data:image/(png|jpeg|jpg|webp);base64,(.+)$", data_url, re.S | re.I)
     if not m:
-        return 400, {"ok": False, "error": "Formato de imagen inválido (usá PNG, JPG, WebP o SVG)."}
-    mime_ext = m.group(1).lower()
+        return 400, {"ok": False, "error": "Formato de imagen inválido (usá PNG, JPG o WebP; SVG no permitido por seguridad)."}
     b64 = m.group(2)
     try:
         raw = base64.b64decode(b64, validate=True)
@@ -856,15 +965,45 @@ def handle_upload(payload: dict):
         return 400, {"ok": False, "error": "No se pudo decodificar la imagen."}
     if len(raw) == 0 or len(raw) > 8 * 1024 * 1024:
         return 400, {"ok": False, "error": "La imagen debe pesar menos de 8 MB."}
-    ext = {"jpeg": "jpg", "svg+xml": "svg"}.get(mime_ext, mime_ext)
-    # Sanitizar extensión según whitelist
-    if ext not in ("png", "jpg", "webp", "svg"):
-        ext = "png"
+    detected_ext = _detect_image_magic(raw)
+    if not detected_ext:
+        return 400, {"ok": False, "error": "El archivo no corresponde a una imagen PNG, JPG o WebP válida."}
     UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
-    out_name = f"{uuid.uuid4().hex[:12]}.{ext}"
+    out_name = f"{uuid.uuid4().hex[:12]}.{detected_ext}"
     (UPLOADS_DIR / out_name).write_bytes(raw)
     _ = filename
     return 200, {"ok": True, "path": f"img/uploads/{out_name}"}
+
+
+def _parse_stock_map(raw_stock, sizes: list[str]) -> dict[str, int] | None:
+    if raw_stock is None or raw_stock == "":
+        return None
+    out: dict[str, int] = {}
+    if isinstance(raw_stock, str):
+        for chunk in raw_stock.split(","):
+            if ":" not in chunk:
+                continue
+            k, v = chunk.split(":", 1)
+            k = k.strip()
+            if not k:
+                continue
+            try:
+                out[k] = max(0, int(v.strip()))
+            except ValueError:
+                continue
+    elif isinstance(raw_stock, dict):
+        for k, v in raw_stock.items():
+            key = str(k).strip()
+            if not key:
+                continue
+            try:
+                out[key] = max(0, int(v))
+            except (TypeError, ValueError):
+                continue
+    # Filtrar solo talles válidos si hay talles definidos
+    if sizes:
+        out = {k: v for k, v in out.items() if k in sizes}
+    return out or None
 
 
 def sanitize_product_payload(payload: dict, existing: dict | None = None) -> tuple[dict | None, str | None]:
@@ -897,6 +1036,10 @@ def sanitize_product_payload(payload: dict, existing: dict | None = None) -> tup
         sizes = [s.strip() for s in sizes.split(",") if s.strip()]
     if not isinstance(sizes, list) or not sizes:
         sizes = ["S", "M", "L", "XL", "XXL"]
+
+    stock_map = _parse_stock_map(payload.get("stock"), sizes)
+    if "stock" not in payload and existing and isinstance(existing.get("stock"), dict):
+        stock_map = _parse_stock_map(existing.get("stock"), sizes)
 
     tags = payload.get("tags")
     if not isinstance(tags, list):
@@ -959,10 +1102,83 @@ def sanitize_product_payload(payload: dict, existing: dict | None = None) -> tup
     }
     if compare_at:
         prod["compareAtPrice"] = compare_at
+    if stock_map:
+        prod["stock"] = stock_map
     return prod, None
 
 
 # ------------------------------- HTTP Handler ------------------------------
+
+def _format_uyu(price: int) -> str:
+    return f"$U {int(price or 0):,}".replace(",", ".")
+
+
+def _render_spa_html(base_url: str, path: str) -> bytes:
+    index_path = PUBLIC_DIR / "index.html"
+    raw_html = index_path.read_text(encoding="utf-8")
+    settings = load_settings()
+    store = settings.get("store") or {}
+    store_name = str(store.get("name") or "STREETFLOW").strip()
+    tagline = str(store.get("heroSubtitle") or store.get("tagline") or "Indumentaria urbana & modelos 3D reales en Uruguay.").strip()
+
+    og_title = f"{store_name} — Indumentaria Urbana & 3D"
+    og_desc = tagline[:200]
+    og_type = "website"
+    og_url = f"{base_url}{path}" if path and path != "/" else f"{base_url}/"
+    og_image = ""
+
+    logo_url = str(store.get("logoUrl") or "").strip()
+    if logo_url:
+        og_image = logo_url if logo_url.startswith("http") else f"{base_url}/{logo_url.lstrip('/')}"
+
+    if path.startswith("/producto/"):
+        pid = unquote(path[len("/producto/"):]).strip("/")
+        prod = next((p for p in load_products() if isinstance(p, dict) and p.get("id") == pid), None)
+        if prod:
+            price_str = _format_uyu(prod.get("price") or 0)
+            og_title = f"{prod.get('name', 'Prenda')} ({price_str}) · {store_name}"
+            og_desc = str(prod.get("description") or f"{prod.get('brand', '')} · {prod.get('category', '')} · {price_str}")[:200]
+            og_type = "product"
+            img_rel = (prod.get("images") or [prod.get("thumb") or ""])[0]
+            if img_rel:
+                og_image = img_rel if img_rel.startswith("http") else f"{base_url}/{img_rel.lstrip('/')}"
+    elif not og_image:
+        first_prod = next((p for p in load_products() if isinstance(p, dict) and p.get("thumb")), None)
+        if first_prod:
+            og_image = f"{base_url}/{str(first_prod['thumb']).lstrip('/')}"
+
+    meta_tags = [
+        f'<meta property="og:site_name" content="{html.escape(store_name, quote=True)}" />',
+        f'<meta property="og:type" content="{html.escape(og_type, quote=True)}" />',
+        f'<meta property="og:title" content="{html.escape(og_title, quote=True)}" />',
+        f'<meta property="og:description" content="{html.escape(og_desc, quote=True)}" />',
+        f'<meta property="og:url" content="{html.escape(og_url, quote=True)}" />',
+        '<meta name="twitter:card" content="summary_large_image" />',
+        f'<meta name="twitter:title" content="{html.escape(og_title, quote=True)}" />',
+        f'<meta name="twitter:description" content="{html.escape(og_desc, quote=True)}" />',
+    ]
+    if og_image:
+        meta_tags.append(f'<meta property="og:image" content="{html.escape(og_image, quote=True)}" />')
+        meta_tags.append(f'<meta name="twitter:image" content="{html.escape(og_image, quote=True)}" />')
+
+    rendered = re.sub(
+        r"<title>.*?</title>",
+        f"<title>{html.escape(og_title)}</title>",
+        raw_html,
+        count=1,
+        flags=re.S | re.I,
+    )
+    rendered = re.sub(
+        r'<meta\s+name="description"\s+content="[^"]*"\s*/?>',
+        f'<meta name="description" content="{html.escape(og_desc, quote=True)}" />',
+        rendered,
+        count=1,
+        flags=re.I,
+    )
+    inject_block = "\n  ".join(meta_tags) + "\n</head>"
+    rendered = rendered.replace("</head>", f"  {inject_block}", 1)
+    return rendered.encode("utf-8")
+
 
 class StreetFlowHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
@@ -971,14 +1187,56 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
     def log_message(self, format, *args):
         sys.stderr.write(f"[{self.log_date_time_string()}] {format % args}\n")
 
-    def send_json(self, status_code: int, payload: dict | list):
-        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        super().end_headers()
+
+    def _accepts_gzip(self) -> bool:
+        return "gzip" in (self.headers.get("Accept-Encoding") or "").lower()
+
+    def _send_bytes(
+        self,
+        status_code: int,
+        body: bytes,
+        content_type: str,
+        cache_control: str = "no-store",
+        etag: str | None = None,
+        compress: bool = True,
+    ):
+        if etag and self.headers.get("If-None-Match") == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", cache_control)
+            self.end_headers()
+            return
+
+        use_gzip = compress and len(body) >= 1024 and self._accepts_gzip()
+        payload = gzip.compress(body, compresslevel=5) if use_gzip else body
+
         self.send_response(status_code)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Cache-Control", cache_control)
+        if etag:
+            self.send_header("ETag", etag)
+        if use_gzip:
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
         self.end_headers()
-        self.wfile.write(body)
+        self.wfile.write(payload)
+
+    def send_json(self, status_code: int, payload: dict | list, cache_control: str = "no-store", etag: str | None = None):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self._send_bytes(
+            status_code,
+            body,
+            "application/json; charset=utf-8",
+            cache_control=cache_control,
+            etag=etag,
+            compress=True,
+        )
 
     def read_json_body(self, max_bytes: int = 12_000_000):
         try:
@@ -1020,16 +1278,54 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
             return "model/gltf-binary"
         return super().guess_type(path)
 
+    def _serve_static_file(self, target: Path, rel: str):
+        st = target.stat()
+        etag = f'W/"{st.st_mtime_ns:x}-{st.st_size:x}"'
+        is_long_cache = rel.startswith(("img/", "fonts/", "models/", "vendor/"))
+        cache_control = "public, max-age=604800" if is_long_cache else "no-cache"
+
+        if self.headers.get("If-None-Match") == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", cache_control)
+            self.end_headers()
+            return
+
+        ctype = self.guess_type(str(target))
+        compressible = target.suffix.lower() in (".js", ".mjs", ".css", ".json", ".svg", ".html")
+        if compressible and st.st_size < 4 * 1024 * 1024:
+            raw = target.read_bytes()
+            return self._send_bytes(200, raw, ctype, cache_control=cache_control, etag=etag, compress=True)
+
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(st.st_size))
+        self.send_header("Cache-Control", cache_control)
+        self.send_header("ETag", etag)
+        self.end_headers()
+        with target.open("rb") as f:
+            self.copyfile(f, self.wfile)
+
     def do_GET(self):
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
         qs = parse_qs(parsed.query)
 
         if path == "/api/products":
-            return self.send_json(200, load_products())
+            etag = None
+            if PRODUCTS_FILE.exists():
+                st = PRODUCTS_FILE.stat()
+                etag = f'W/"{st.st_mtime_ns:x}-{st.st_size:x}"'
+                if self.headers.get("If-None-Match") == etag:
+                    self.send_response(304)
+                    self.send_header("ETag", etag)
+                    self.send_header("Cache-Control", "no-cache")
+                    self.end_headers()
+                    return
+            return self.send_json(200, load_products(), cache_control="no-cache", etag=etag)
 
         if path == "/api/config":
-            return self.send_json(200, get_public_config())
+            return self.send_json(200, get_public_config(), cache_control="no-store")
 
         if path == "/api/admin/auth-status":
             token = _extract_bearer(self)
@@ -1066,6 +1362,7 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
 
         if path == "/api/mp/return":
             order_id = (qs.get("order") or [""])[0]
+            order_tok = (qs.get("t") or [""])[0]
             payment_id = (qs.get("payment_id") or qs.get("collection_id") or [""])[0]
             status_hint = (qs.get("status") or [""])[0]
             if payment_id:
@@ -1077,38 +1374,51 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
                         o["estado"] = "rechazado"
                         o["payment"]["mpStatus"] = "rejected"
                         db_insert_order(o)
+            tok_part = f"?t={quote(order_tok)}" if order_tok else ""
             self.send_response(302)
-            self.send_header("Location", f"/#/pedido/{order_id}")
+            self.send_header("Location", f"/#/pedido/{quote(order_id)}{tok_part}")
             self.end_headers()
             return
 
         if path.startswith("/api/orders/"):
             oid = path[len("/api/orders/"):].strip()
+            supplied_tok = (qs.get("t") or [""])[0].strip() or (self.headers.get("X-Order-Token") or "").strip()
+            is_admin = is_valid_session(_extract_bearer(self))
             with STATE_LOCK:
-                order = db_get_order(oid)
-            if order:
-                return self.send_json(200, {"ok": True, "order": order})
-            return self.send_json(404, {"ok": False, "error": "Pedido no encontrado."})
+                order, stored_tok = db_get_order_with_token(oid)
+            if not order:
+                return self.send_json(404, {"ok": False, "error": "Pedido no encontrado."})
+            if not is_admin:
+                if not stored_tok or not supplied_tok or not hmac.compare_digest(supplied_tok, stored_tok):
+                    return self.send_json(
+                        403,
+                        {"ok": False, "error": "Comprobante protegido. Abrilo desde tu enlace de confirmación o desde Mis pedidos."},
+                    )
+            return self.send_json(200, {"ok": True, "order": order})
 
         if path.startswith("/api/"):
             return self.send_json(404, {"ok": False, "error": "Endpoint no encontrado."})
 
         rel = path.lstrip("/")
-        target = (PUBLIC_DIR / rel).resolve()
-        try:
-            target.relative_to(PUBLIC_DIR.resolve())
-        except ValueError:
-            return self.send_json(403, {"ok": False, "error": "Acceso denegado."})
+        if rel and rel != "index.html":
+            target = (PUBLIC_DIR / rel).resolve()
+            try:
+                target.relative_to(PUBLIC_DIR.resolve())
+            except ValueError:
+                return self.send_json(403, {"ok": False, "error": "Acceso denegado."})
 
-        if target.is_file():
-            return super().do_GET()
+            if target.is_file():
+                return self._serve_static_file(target, rel)
 
-        if re.search(r"\.(js|mjs|css|webp|png|jpg|jpeg|svg|woff2|json|ico|glb|gltf|bin)$", path, re.I):
-            self.send_error(404, "File not found")
-            return
+            if re.search(r"\.(js|mjs|css|webp|png|jpg|jpeg|svg|woff2|json|ico|glb|gltf|bin)$", path, re.I):
+                self.send_error(404, "File not found")
+                return
 
-        self.path = "/index.html"
-        return super().do_GET()
+        # Servir SPA con metadatos Open Graph dinámicos (ideal para compartir productos por WhatsApp/IG)
+        settings = load_settings()
+        base_url = _derive_base_url(self, settings)
+        html_bytes = _render_spa_html(base_url, path)
+        return self._send_bytes(200, html_bytes, "text/html; charset=utf-8", cache_control="no-cache", compress=True)
 
     def do_POST(self):
         parsed = urlparse(self.path)
@@ -1195,7 +1505,7 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
 
         if path == "/api/admin/logout":
             token = _extract_bearer(self)
-            ADMIN_SESSIONS.pop(token, None)
+            revoke_session(token)
             return self.send_json(200, {"ok": True})
 
         if path == "/api/admin/password":
@@ -1217,9 +1527,7 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
                 sec["adminPasswordHash"] = pw_hash
                 sec["adminSalt"] = salt
                 save_secrets(sec)
-                for tok in list(ADMIN_SESSIONS.keys()):
-                    if tok != cur_tok:
-                        ADMIN_SESSIONS.pop(tok, None)
+                revoke_other_sessions(cur_tok)
             return self.send_json(200, {"ok": True})
 
         if path == "/api/admin/mp/test":
@@ -1407,8 +1715,14 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
 
 
 def main():
+    env_port = os.environ.get("PORT", "").strip()
     port = 8080
-    if len(sys.argv) > 1:
+    if env_port:
+        try:
+            port = int(env_port)
+        except ValueError:
+            pass
+    elif len(sys.argv) > 1:
         try:
             port = int(sys.argv[1])
         except ValueError:
@@ -1418,7 +1732,8 @@ def main():
     if not SETTINGS_FILE.exists():
         save_settings(DEFAULT_SETTINGS)
 
-    host = os.environ.get("HOST", "127.0.0.1")
+    default_host = "0.0.0.0" if env_port else "127.0.0.1"
+    host = os.environ.get("HOST", default_host)
     server = ThreadingHTTPServer((host, port), StreetFlowHandler)
     print(f"StreetFlow Uruguay corriendo en http://localhost:{port} (Panel admin: http://localhost:{port}/#/admin)")
     try:

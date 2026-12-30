@@ -1,8 +1,13 @@
 // Utilidades de UI: escape HTML, toasts, modal, drawer de carrito, visor 3D modal, guía de talles
 import { formatPrice } from './config.js';
-import { addToCart, getCartDetailed, getOrderIds, removeFromCart, updateCartQty } from './store.js';
+import { addToCart, getCartDetailed, getOrderEntries, removeFromCart, updateCartQty } from './store.js';
 
 let currentModalCleanup = null;
+
+function isSizeOutOfStock(product, size) {
+  const s = product?.stock;
+  return Boolean(s && typeof s === 'object' && Object.prototype.hasOwnProperty.call(s, size) && Number(s[size]) <= 0);
+}
 
 export function esc(str) {
   return String(str ?? '')
@@ -222,9 +227,11 @@ export function open3DViewerModal(product, initialColorHex = null) {
         <div class="swatch-row">${colorsHtml}</div>
         <p class="muted small">Seleccioná tu talle:</p>
         <div class="size-pills" id="modal-3d-sizes">
-          ${(product.sizes || ['Único']).map((s, i) => `
-            <button type="button" class="size-pill ${i === 0 ? 'active' : ''}" data-size="${esc(s)}">${esc(s)}</button>
-          `).join('')}
+          ${(product.sizes || ['Único']).map((s) => {
+            const oos = isSizeOutOfStock(product, s);
+            const isFirstAvail = !oos && s === ((product.sizes || ['Único']).find((sz) => !isSizeOutOfStock(product, sz)) || '');
+            return `<button type="button" class="size-pill ${isFirstAvail ? 'active' : ''} ${oos ? 'out-of-stock' : ''}" data-size="${esc(s)}" ${oos ? 'disabled title="Sin stock"' : ''}>${esc(s)}</button>`;
+          }).join('')}
         </div>
         <div class="viewer-modal-actions">
           <button type="button" class="btn btn-primary btn-block" id="modal-3d-add">Agregar al carrito</button>
@@ -238,7 +245,7 @@ export function open3DViewerModal(product, initialColorHex = null) {
   let selectedHex = startColor;
   let selectedColorName = startObj.name || 'Negro';
   let selectedPrint = startObj.print || null;
-  let selectedSize = product.sizes?.[0] || 'Único';
+  let selectedSize = (product.sizes || ['Único']).find((sz) => !isSizeOutOfStock(product, sz)) || '';
   let selectedGender = 'male';
   let fullSet = false;
 
@@ -293,6 +300,7 @@ export function open3DViewerModal(product, initialColorHex = null) {
 
       container.querySelectorAll('#modal-3d-sizes .size-pill').forEach((btn) => {
         btn.addEventListener('click', () => {
+          if (btn.disabled) return;
           container.querySelectorAll('#modal-3d-sizes .size-pill').forEach((b) => b.classList.remove('active'));
           btn.classList.add('active');
           selectedSize = btn.dataset.size;
@@ -300,8 +308,13 @@ export function open3DViewerModal(product, initialColorHex = null) {
       });
 
       container.querySelector('#modal-3d-add')?.addEventListener('click', () => {
-        addToCart({ id: product.id, color: selectedColorName, colorHex: selectedHex, size: selectedSize, qty: 1 });
-        toast(`Agregaste ${product.name} (${selectedSize}) al carrito`, 'success');
+        if (!selectedSize) {
+          toast('Sin stock disponible en los talles de esta prenda', 'error');
+          return;
+        }
+        const ok = addToCart({ id: product.id, color: selectedColorName, colorHex: selectedHex, size: selectedSize, qty: 1 });
+        if (ok) toast(`Agregaste ${product.name} (${selectedSize}) al carrito`, 'success');
+        else toast('Sin stock disponible para ese talle', 'error');
       });
 
       container.querySelector('#modal-3d-detail')?.addEventListener('click', closeModal);
@@ -349,8 +362,8 @@ export function openSizeGuideModal() {
 }
 
 export function openMyOrdersModal() {
-  const ids = getOrderIds();
-  if (ids.length === 0) {
+  const entries = getOrderEntries();
+  if (entries.length === 0) {
     openModal({
       title: 'Mis pedidos',
       content: `<div class="empty-state compact"><p>Todavía no realizaste pedidos desde este navegador.</p><a href="#/catalogo" class="btn btn-primary" id="orders-go-cat">Ver catálogo</a></div>`,
@@ -364,8 +377,8 @@ export function openMyOrdersModal() {
     title: 'Mis pedidos recientes',
     content: `
       <div class="orders-list">
-        ${ids.map((id) => `
-          <a href="#/pedido/${esc(id)}" class="order-link-row" data-close-modal>
+        ${entries.map(({ id, token }) => `
+          <a href="#/pedido/${esc(id)}${token ? `?t=${encodeURIComponent(token)}` : ''}" class="order-link-row" data-close-modal>
             <span class="mono">${esc(id)}</span>
             <span>Ver comprobante →</span>
           </a>
@@ -413,9 +426,10 @@ export function renderProductCard(product, { showSecondImage = true } = {}) {
         <div class="quick-size-popover" hidden data-popover-for="${esc(product.id)}">
           <div class="qsp-title">Elegí tu talle</div>
           <div class="qsp-sizes">
-            ${(product.sizes || ['Único']).map((s) => `
-              <button type="button" class="qsp-btn" data-qsp-id="${esc(product.id)}" data-qsp-size="${esc(s)}" data-qsp-color="${esc(firstColor.name)}" data-qsp-hex="${esc(firstColor.hex)}">${esc(s)}</button>
-            `).join('')}
+            ${(product.sizes || ['Único']).map((s) => {
+              const oos = isSizeOutOfStock(product, s);
+              return `<button type="button" class="qsp-btn ${oos ? 'out-of-stock' : ''}" data-qsp-id="${esc(product.id)}" data-qsp-size="${esc(s)}" data-qsp-color="${esc(firstColor.name)}" data-qsp-hex="${esc(firstColor.hex)}" ${oos ? 'disabled title="Sin stock"' : ''}>${esc(s)}</button>`;
+            }).join('')}
           </div>
         </div>
       </div>

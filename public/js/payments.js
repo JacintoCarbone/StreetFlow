@@ -1,9 +1,6 @@
 // Validaciones cliente (replican las reglas del servidor server.py)
 // Nunca almacenar ni loguear número completo ni CVV.
 
-export const CURRENT_YEAR = 2026;
-export const CURRENT_MONTH = 12;
-
 export function onlyDigits(str) {
   return String(str || '').replace(/\D/g, '');
 }
@@ -61,7 +58,10 @@ export function validateExpiry(exp) {
   let yy = parseInt(m[2], 10);
   if (yy < 100) yy += 2000;
   if (mm < 1 || mm > 12) return { ok: false, error: 'Mes inválido (01 a 12).' };
-  if (yy < CURRENT_YEAR || (yy === CURRENT_YEAR && mm < CURRENT_MONTH)) {
+  const now = new Date();
+  const curYear = now.getFullYear();
+  const curMonth = now.getMonth() + 1;
+  if (yy < curYear || (yy === curYear && mm < curMonth)) {
     return { ok: false, error: 'La tarjeta está vencida.' };
   }
   return { ok: true };

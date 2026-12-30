@@ -1,14 +1,31 @@
 // Vista Confirmación de Pedido (#/pedido/<id>) con confeti CSS simple
 import { SITE_SETTINGS, formatPrice, getStoreName, whatsappUrl } from '../config.js';
+import { getOrderToken, saveOrderId } from '../store.js';
 import { esc } from '../ui.js';
 
-export function renderOrder(app, orderId) {
+export function renderOrder(app, orderId, params = null) {
   app.innerHTML = `<div class="app-loader"><div class="loader-ring"></div><span>Buscando tu pedido…</span></div>`;
 
-  fetch(`/api/orders/${encodeURIComponent(orderId)}`)
+  const urlTok = params?.get?.('t') || '';
+  const tok = urlTok || getOrderToken(orderId);
+  if (urlTok) saveOrderId(orderId, urlTok);
+
+  const headers = {};
+  if (tok) headers['X-Order-Token'] = tok;
+  try {
+    const adminTok = sessionStorage.getItem('sf_admin_token');
+    if (adminTok) headers['Authorization'] = `Bearer ${adminTok}`;
+  } catch { /* noop */ }
+
+  const query = tok ? `?t=${encodeURIComponent(tok)}` : '';
+  fetch(`/api/orders/${encodeURIComponent(orderId)}${query}`, { headers, cache: 'no-store' })
     .then(async (res) => {
-      if (!res.ok) throw new Error('not found');
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.error || 'not found');
+        err.status = res.status;
+        throw err;
+      }
       return data.order;
     })
     .then((order) => {
@@ -27,6 +44,10 @@ export function renderOrder(app, orderId) {
       const waMsg = `Hola ${getStoreName()}! Hice el pedido ${order.id} por ${formatPrice(order.total)} (${order.payment?.metodo || ''}). Te mando el comprobante / consulta.`;
       const waLink = whatsappUrl(waMsg);
       const instr = order.payment?.instrucciones;
+      const contact = SITE_SETTINGS.contact || {};
+      const pickupLabel = order.shipping?.direccion && order.shipping.direccion !== 'Retiro en local'
+        ? `Retiro en ${order.shipping.direccion}`
+        : `Retiro en ${contact.showroomName || 'Showroom'} — ${contact.address || 'Montevideo'}`;
 
       // Confeti CSS simple (sin librerías)
       const colors = ['#C6FF00', '#FF3D7F', '#FF6B00', '#F4F4F0'];
@@ -75,7 +96,7 @@ export function renderOrder(app, orderId) {
                 <p class="muted small">${esc(order.customer?.email)} · ${esc(order.customer?.telefono)}</p>
                 <p class="small">${order.shipping?.metodo === 'envio'
                   ? `${esc(order.shipping.direccion)}, ${esc(order.shipping.ciudad)}, ${esc(order.shipping.departamento || order.shipping.provincia)} (CP ${esc(order.shipping.cp)})`
-                  : 'Retiro en Showroom StreetFlow Montevideo (Demo)'}</p>
+                  : esc(pickupLabel)}</p>
               </div>
               <div>
                 <h4>Pago</h4>
@@ -116,13 +137,16 @@ export function renderOrder(app, orderId) {
         </section>
       `;
     })
-    .catch(() => {
+    .catch((err) => {
+      const isForbidden = err?.status === 403;
       app.innerHTML = `
         <section class="section page-section">
           <div class="empty-state">
-            <div class="empty-emoji">🧾</div>
-            <h2>Pedido no encontrado</h2>
-            <p class="muted">No encontramos un pedido con el código <strong class="mono">${esc(orderId)}</strong>.</p>
+            <div class="empty-emoji">${isForbidden ? '🔒' : '🧾'}</div>
+            <h2>${isForbidden ? 'Comprobante protegido' : 'Pedido no encontrado'}</h2>
+            <p class="muted">${isForbidden
+              ? `Para proteger tus datos personales, abrí el pedido <strong class="mono">${esc(orderId)}</strong> desde tu enlace de confirmación o desde <strong>Mis pedidos</strong>.`
+              : `No encontramos un pedido con el código <strong class="mono">${esc(orderId)}</strong>.`}</p>
             <a href="#/catalogo" class="btn btn-primary">Ir al catálogo</a>
           </div>
         </section>`;

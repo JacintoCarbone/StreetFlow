@@ -163,6 +163,9 @@ def mp_create_preference(access_token: str, order: dict, settings: dict, base_ur
     store_name = (settings.get("store") or {}).get("name") or "STREETFLOW"
     descriptor = re.sub(r"[^A-Za-z0-9 ]", "", store_name)[:16].strip() or "STREETFLOW"
 
+    order_token = str(order.get("accessToken") or "").strip()
+    tok_qs = f"&t={order_token}" if order_token else ""
+
     body = {
         "items": _build_mp_items(order),
         "payer": {
@@ -173,9 +176,9 @@ def mp_create_preference(access_token: str, order: dict, settings: dict, base_ur
         "external_reference": order_id,
         "statement_descriptor": descriptor,
         "back_urls": {
-            "success": f"{clean_base}/api/mp/return?order={order_id}&status=approved",
-            "pending": f"{clean_base}/api/mp/return?order={order_id}&status=pending",
-            "failure": f"{clean_base}/api/mp/return?order={order_id}&status=failure",
+            "success": f"{clean_base}/api/mp/return?order={order_id}&status=approved{tok_qs}",
+            "pending": f"{clean_base}/api/mp/return?order={order_id}&status=pending{tok_qs}",
+            "failure": f"{clean_base}/api/mp/return?order={order_id}&status=failure{tok_qs}",
         },
     }
 
