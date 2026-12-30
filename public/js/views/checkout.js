@@ -70,12 +70,13 @@ export function renderCheckout(app) {
 
   function calcTotals() {
     const subtotal = cart.subtotal;
+    const comboDisc = cart.comboDiscount || 0;
     const couponDisc = cart.couponDiscount;
-    const afterCoupon = Math.max(0, subtotal - couponDisc);
+    const afterPromos = Math.max(0, subtotal - comboDisc - couponDisc);
     const transferDisc = formState.payment.metodo === 'transferencia'
-      ? Math.round((afterCoupon * STORE_CONFIG.transferDiscountPct) / 100)
+      ? Math.round((afterPromos * STORE_CONFIG.transferDiscountPct) / 100)
       : 0;
-    const discount = couponDisc + transferDisc;
+    const discount = comboDisc + couponDisc + transferDisc;
     const shippingCost = formState.shipping.metodo === 'envio'
       ? (subtotal >= STORE_CONFIG.freeShippingFrom ? 0 : STORE_CONFIG.shippingCost)
       : 0;
@@ -84,7 +85,7 @@ export function renderCheckout(app) {
       : 0;
     const surcharge = rate > 0 ? Math.round((subtotal - discount + shippingCost) * rate) : 0;
     const total = Math.max(0, subtotal - discount + shippingCost + surcharge);
-    return { subtotal, couponDisc, transferDisc, discount, shippingCost, surcharge, total };
+    return { subtotal, comboDisc, couponDisc, transferDisc, discount, shippingCost, surcharge, total };
   }
 
   function errHtml(key) {
@@ -141,7 +142,7 @@ export function renderCheckout(app) {
         <div class="checkout-mini-list">
           ${cart.items.map((it) => `
             <div class="checkout-mini-row">
-              <img src="${esc(it.product.thumb)}" alt="" />
+              <img src="${esc(it.product.editorialThumb || it.product.thumb)}" alt="" />
               <div class="flex-1">
                 <div class="line-clamp-1">${esc(it.product.name)}</div>
                 <div class="muted xs">${esc(it.color)} · ${esc(it.size)} · ×${it.qty}</div>
@@ -152,6 +153,7 @@ export function renderCheckout(app) {
         </div>
         <div class="summary-lines">
           <div class="summary-line"><span>Subtotal</span><span>${formatPrice(t.subtotal)}</span></div>
+          ${t.comboDisc > 0 ? `<div class="summary-line discount"><span>Combo Conjunto (−${cart.comboPct}%)</span><span>−${formatPrice(t.comboDisc)}</span></div>` : ''}
           ${t.couponDisc > 0 ? `<div class="summary-line discount"><span>Cupón ${esc(cart.coupon)}</span><span>−${formatPrice(t.couponDisc)}</span></div>` : ''}
           ${t.transferDisc > 0 ? `<div class="summary-line discount"><span>Transferencia (−${STORE_CONFIG.transferDiscountPct}%)</span><span>−${formatPrice(t.transferDisc)}</span></div>` : ''}
           <div class="summary-line"><span>Envío</span><span>${t.shippingCost === 0 ? 'GRATIS' : formatPrice(t.shippingCost)}</span></div>

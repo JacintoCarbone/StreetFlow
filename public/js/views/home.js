@@ -6,17 +6,20 @@ import { bindProductCardEvents, esc, icon, renderProductCard } from '../ui.js';
 export function renderHome(app) {
   const products = state.products;
 
-  // Categorías con conteo y thumbnail variado (evitando repetir siempre la misma marca/color)
+  // Categorías con conteo y foto editorial en modelo cuando existe
   const catMap = new Map();
   const usedCatBrands = new Set();
   for (const p of products) {
     const c = p.category || 'Otros';
     if (!catMap.has(c)) {
-      catMap.set(c, { name: c, count: 0, thumb: p.thumb, pickedBrand: false });
+      catMap.set(c, { name: c, count: 0, thumb: p.editorialThumb || p.thumb, hasEditorial: Boolean(p.editorialThumb), pickedBrand: false });
     }
     const entry = catMap.get(c);
     entry.count++;
-    if (!entry.pickedBrand && p.brand && !usedCatBrands.has(p.brand)) {
+    if (p.editorialThumb && !entry.hasEditorial) {
+      entry.thumb = p.editorialThumb;
+      entry.hasEditorial = true;
+    } else if (!entry.hasEditorial && !entry.pickedBrand && p.brand && !usedCatBrands.has(p.brand)) {
       const altColor = (catMap.size % 2 === 0 && p.colors?.[1]?.thumb) ? p.colors[1].thumb : p.thumb;
       entry.thumb = altColor || p.thumb;
       entry.pickedBrand = true;
@@ -41,12 +44,13 @@ export function renderHome(app) {
   const newest = products.filter((p) => p.tags?.includes('nuevo')).slice(0, 10);
   const newestList = newest.length >= 4 ? newest : products.slice(-8).reverse();
 
-  // Drops curados para el escaparate editorial del Hero (4 prendas variadas)
+  // Drops curados para el escaparate editorial del Hero (priorizando fotos editoriales en modelo)
   const heroDrops = [];
   const heroSeenCats = new Set();
-  for (const p of [...featuredList, ...products]) {
+  const editorialPool = [...featuredList.filter((p) => p.editorialImage), ...featuredList, ...products];
+  for (const p of editorialPool) {
     if (heroDrops.length >= 4) break;
-    if (!heroSeenCats.has(p.category) && p.images?.[0]) {
+    if (!heroSeenCats.has(p.category) && (p.editorialImage || p.images?.[0])) {
       heroDrops.push(p);
       heroSeenCats.add(p.category);
     }
@@ -59,6 +63,7 @@ export function renderHome(app) {
   const rawMarquee = s.marqueeText || 'NUEVOS DROPS · ENVÍOS A TODO URUGUAY · 3 CUOTAS SIN INTERÉS · 10% OFF TRANSFERENCIA';
   const marqueeText = rawMarquee.replace(/✦/g, '·');
   const transferPct = Number(STORE_CONFIG.transferDiscountPct || 0);
+  const comboPct = Number(STORE_CONFIG.comboDiscountPct || 0);
   const showroomLabel = contact.showroomName || 'Showroom Montevideo';
   const zeroInterestInst = Object.entries(STORE_CONFIG.creditInstallments || {})
     .filter(([, rate]) => Number(rate) === 0)
@@ -74,6 +79,8 @@ export function renderHome(app) {
     : `Explorá ${products.length} prendas urbanas filtrando por marca, color o talle. Combiná remeras, hoodies, joggers y camperas con envíos a todo Uruguay.`;
 
   const firstDrop = heroDrops[0] || null;
+  const dropImg = (d) => d.editorialImage || d.images?.[0] || d.thumb;
+  const dropThumb = (d) => d.editorialThumb || d.thumb;
 
   app.innerHTML = `
     <!-- Hero Editorial -->
@@ -91,7 +98,7 @@ export function renderHome(app) {
           <div class="hero-stats">
             <div><strong>${products.length}+</strong><span>Prendas</span></div>
             <div><strong>${brands.length}</strong><span>Marcas</span></div>
-            <div><strong>${categories.length}</strong><span>Categorías</span></div>
+            <div><strong>${comboPct > 0 ? `${comboPct}% OFF` : `${categories.length}`}</strong><span>${comboPct > 0 ? 'Combo Outfit' : 'Categorías'}</span></div>
           </div>
         </div>
 
@@ -102,8 +109,8 @@ export function renderHome(app) {
               <span class="badge badge-brand" id="hero-drop-brand">${esc(firstDrop.brand)}</span>
               <span class="badge badge-cat" id="hero-drop-cat">${esc(firstDrop.category)}</span>
             </div>
-            <div class="hero-drop-media">
-              <img id="hero-drop-img" src="${esc(firstDrop.images?.[0] || firstDrop.thumb)}" alt="${esc(firstDrop.name)}" />
+            <div class="hero-drop-media ${firstDrop.editorialImage ? 'is-editorial' : ''}" id="hero-drop-media">
+              <img id="hero-drop-img" src="${esc(dropImg(firstDrop))}" alt="${esc(firstDrop.name)}" />
             </div>
             <div class="hero-drop-foot">
               <div class="hero-drop-info">
@@ -117,7 +124,7 @@ export function renderHome(app) {
           <div class="hero-drop-thumbs" role="tablist" aria-label="Prendas destacadas">
             ${heroDrops.map((d, idx) => `
               <button type="button" class="hero-drop-thumb ${idx === 0 ? 'active' : ''}" data-drop-idx="${idx}" aria-label="${esc(d.name)}">
-                <img src="${esc(d.thumb)}" alt="${esc(d.category)}" />
+                <img src="${esc(dropThumb(d))}" alt="${esc(d.category)}" />
                 <span>${esc(d.category)}</span>
               </button>
             `).join('')}
@@ -237,12 +244,14 @@ export function renderHome(app) {
     activeDrop = idx;
     const link = app.querySelector('#hero-drop-link');
     const img = app.querySelector('#hero-drop-img');
+    const media = app.querySelector('#hero-drop-media');
     const brandEl = app.querySelector('#hero-drop-brand');
     const catEl = app.querySelector('#hero-drop-cat');
     const nameEl = app.querySelector('#hero-drop-name');
     const priceEl = app.querySelector('#hero-drop-price');
     if (link) link.href = `#/producto/${encodeURIComponent(d.id)}`;
-    if (img) { img.src = d.images?.[0] || d.thumb; img.alt = d.name; }
+    if (img) { img.src = dropImg(d); img.alt = d.name; }
+    if (media) media.classList.toggle('is-editorial', Boolean(d.editorialImage));
     if (brandEl) brandEl.textContent = d.brand;
     if (catEl) catEl.textContent = d.category;
     if (nameEl) nameEl.textContent = d.name;

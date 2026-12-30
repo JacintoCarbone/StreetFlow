@@ -35,6 +35,7 @@
       "XXL"
     ],
     "images": [
+      "img/editorial/sf-d001-remera.webp",
       "img/products/sf-d001-remera/negro.webp",
       "img/products/sf-d001-remera/gris.webp",
       "img/designs/d001-negro-sheet.webp"
@@ -45,7 +46,9 @@
       "destacado"
     ],
     "page": 1,
-    "description": "Remera de algodón peinado con estampa Flag Signature de Tommy Hilfiger. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Flag Signature de Tommy Hilfiger. Disponible en Negro y Gris.",
+    "editorialImage": "img/editorial/sf-d001-remera.webp",
+    "editorialThumb": "img/editorial/sf-d001-remera-thumb.webp"
   },
   {
     "id": "sf-d001-buzo",
@@ -2015,6 +2018,7 @@
       "XXL"
     ],
     "images": [
+      "img/editorial/sf-d015-buzo.webp",
       "img/products/sf-d015-buzo/negro.webp",
       "img/products/sf-d015-buzo/gris.webp",
       "img/designs/d015-negro-sheet.webp"
@@ -2025,7 +2029,9 @@
       "destacado"
     ],
     "page": 15,
-    "description": "Buzo de frisa con estampa Croc Outline White de Lacoste. Disponible en Negro y Gris."
+    "description": "Buzo de frisa con estampa Croc Outline White de Lacoste. Disponible en Negro y Gris.",
+    "editorialImage": "img/editorial/sf-d015-buzo.webp",
+    "editorialThumb": "img/editorial/sf-d015-buzo-thumb.webp"
   },
   {
     "id": "sf-d015-hoodie",
@@ -7859,6 +7865,7 @@
       "XXL"
     ],
     "images": [
+      "img/editorial/sf-d057-hoodie.webp",
       "img/products/sf-d057-hoodie/negro.webp",
       "img/products/sf-d057-hoodie/gris.webp",
       "img/designs/d057-negro-sheet.webp"
@@ -7869,7 +7876,9 @@
       "destacado"
     ],
     "page": 57,
-    "description": "Hoodie de frisa con estampa CK Monogram Outline de Calvin Klein. Disponible en Negro y Gris."
+    "description": "Hoodie de frisa con estampa CK Monogram Outline de Calvin Klein. Disponible en Negro y Gris.",
+    "editorialImage": "img/editorial/sf-d057-hoodie.webp",
+    "editorialThumb": "img/editorial/sf-d057-hoodie-thumb.webp"
   },
   {
     "id": "sf-d057-jogger",
@@ -10667,6 +10676,7 @@
       "XXL"
     ],
     "images": [
+      "img/editorial/sf-d077-jogger.webp",
       "img/products/sf-d077-jogger/negro.webp",
       "img/products/sf-d077-jogger/gris.webp",
       "img/designs/d077-negro-sheet.webp"
@@ -10677,7 +10687,9 @@
       "destacado"
     ],
     "page": 77,
-    "description": "Jogger de frisa con estampa EA7 Classic de EA7 Emporio Armani. Disponible en Negro y Gris."
+    "description": "Jogger de frisa con estampa EA7 Classic de EA7 Emporio Armani. Disponible en Negro y Gris.",
+    "editorialImage": "img/editorial/sf-d077-jogger.webp",
+    "editorialThumb": "img/editorial/sf-d077-jogger-thumb.webp"
   },
   {
     "id": "sf-d077-short",
@@ -11267,6 +11279,7 @@
       "XXL"
     ],
     "images": [
+      "img/editorial/sf-d081-short.webp",
       "img/products/sf-d081-short/negro.webp",
       "img/products/sf-d081-short/gris.webp",
       "img/designs/d081-negro-sheet.webp"
@@ -11277,7 +11290,9 @@
       "destacado"
     ],
     "page": 81,
-    "description": "Short de algodón rústico con estampa AX Grid Box de Armani Exchange. Disponible en Negro y Gris."
+    "description": "Short de algodón rústico con estampa AX Grid Box de Armani Exchange. Disponible en Negro y Gris.",
+    "editorialImage": "img/editorial/sf-d081-short.webp",
+    "editorialThumb": "img/editorial/sf-d081-short-thumb.webp"
   },
   {
     "id": "sf-d081-campera",
@@ -12419,6 +12434,7 @@
       "XXL"
     ],
     "images": [
+      "img/editorial/sf-d089-campera.webp",
       "img/products/sf-d089-campera/negro.webp",
       "img/products/sf-d089-campera/gris.webp",
       "img/designs/d089-negro-sheet.webp"
@@ -12429,7 +12445,9 @@
       "destacado"
     ],
     "page": 89,
-    "description": "Campera de frisa con estampa Jumpman Arch de Jordan. Disponible en Negro y Gris."
+    "description": "Campera de frisa con estampa Jumpman Arch de Jordan. Disponible en Negro y Gris.",
+    "editorialImage": "img/editorial/sf-d089-campera.webp",
+    "editorialThumb": "img/editorial/sf-d089-campera-thumb.webp"
   },
   {
     "id": "sf-d091-remera",
@@ -16883,6 +16901,7 @@
       "XXL"
     ],
     "images": [
+      "img/editorial/sf-d123-remera.webp",
       "img/products/sf-d123-remera/negro.webp",
       "img/products/sf-d123-remera/gris.webp",
       "img/designs/d123-negro-sheet.webp"
@@ -16893,7 +16912,9 @@
       "destacado"
     ],
     "page": 123,
-    "description": "Remera de algodón peinado con estampa Air Max Swoosh de Nike. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Air Max Swoosh de Nike. Disponible en Negro y Gris.",
+    "editorialImage": "img/editorial/sf-d123-remera.webp",
+    "editorialThumb": "img/editorial/sf-d123-remera-thumb.webp"
   },
   {
     "id": "sf-d123-buzo",
@@ -24337,6 +24358,7 @@
       "XXL"
     ],
     "images": [
+      "img/editorial/sf-d177-remera.webp",
       "img/products/sf-d177-remera/negro.webp",
       "img/products/sf-d177-remera/gris.webp",
       "img/designs/d177-negro-sheet.webp"
@@ -24347,7 +24369,9 @@
       "destacado"
     ],
     "page": 177,
-    "description": "Remera de algodón peinado con estampa Monogram Box Dark de Guess. Disponible en Negro y Gris."
+    "description": "Remera de algodón peinado con estampa Monogram Box Dark de Guess. Disponible en Negro y Gris.",
+    "editorialImage": "img/editorial/sf-d177-remera.webp",
+    "editorialThumb": "img/editorial/sf-d177-remera-thumb.webp"
   },
   {
     "id": "sf-d177-buzo",

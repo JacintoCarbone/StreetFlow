@@ -197,13 +197,34 @@ export function getCartDetailed() {
       lineTotal,
     });
   }
+  const comboPct = Number(STORE_CONFIG.comboDiscountPct || 0);
+  let comboDiscount = 0;
+  if (comboPct > 0 && items.length >= 2) {
+    const byDesign = new Map();
+    for (const it of items) {
+      const did = String(it.product.designId || '').trim();
+      if (!did) continue;
+      if (!byDesign.has(did)) byDesign.set(did, new Set());
+      byDesign.get(did).add(it.id);
+    }
+    const comboDesigns = new Set([...byDesign.entries()].filter(([, s]) => s.size >= 2).map(([d]) => d));
+    if (comboDesigns.size > 0) {
+      const comboBase = items
+        .filter((it) => comboDesigns.has(String(it.product.designId || '').trim()))
+        .reduce((acc, it) => acc + it.lineTotal, 0);
+      comboDiscount = Math.round((comboBase * comboPct) / 100);
+    }
+  }
+
   const couponInfo = state.coupon ? STORE_CONFIG.coupons[state.coupon] : null;
-  const couponDiscount = couponInfo ? Math.round((subtotal * couponInfo.value) / 100) : 0;
+  const couponDiscount = couponInfo ? Math.round((Math.max(0, subtotal - comboDiscount) * couponInfo.value) / 100) : 0;
   const freeShippingRemaining = Math.max(0, STORE_CONFIG.freeShippingFrom - subtotal);
   const freeShippingProgress = Math.min(100, Math.round((subtotal / Math.max(1, STORE_CONFIG.freeShippingFrom)) * 100));
   return {
     items,
     subtotal,
+    comboPct,
+    comboDiscount,
     coupon: state.coupon,
     couponInfo,
     couponDiscount,

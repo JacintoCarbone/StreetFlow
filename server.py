@@ -32,6 +32,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from mp_client import mp_create_preference, mp_get_payment, mp_get_user, verify_mp_webhook_signature
+from tryon_client import file_to_data_url, tryon_run, tryon_test_connection
 
 BASE_DIR = Path(__file__).resolve().parent
 PUBLIC_DIR = BASE_DIR / "public"
@@ -50,6 +51,8 @@ SESSION_TTL_SECONDS = 24 * 3600
 LOGIN_MAX_FAILS = 5
 LOGIN_WINDOW_SECONDS = 300
 LOGIN_FAILS: dict[str, list[float]] = {}
+TRYON_HITS: dict[str, list[float]] = {}
+TRYON_WINDOW_SECONDS = 3600
 
 ALLOWED_ORDER_STATES = {"pendiente", "aprobado", "enviado", "entregado", "cancelado", "rechazado"}
 
@@ -99,6 +102,7 @@ DEFAULT_SETTINGS = {
         "shippingCost": 250,
         "freeShippingFrom": 4500,
         "transferDiscountPct": 10,
+        "comboDiscountPct": 10,
         "creditInstallments": {"1": 0.0, "3": 0.0, "6": 0.15},
         "coupons": [
             {"code": "STREET10", "percent": 10, "active": True},
@@ -123,6 +127,11 @@ DEFAULT_SETTINGS = {
         "publicKey": "",
         "publicBaseUrl": "",
     },
+    "tryon": {
+        "enabled": True,
+        "provider": "fashn",
+        "maxPerHour": 3,
+    },
 }
 
 # MIME types explícitos
@@ -132,7 +141,6 @@ mimetypes.add_type("image/webp", ".webp")
 mimetypes.add_type("font/woff2", ".woff2")
 mimetypes.add_type("application/json", ".json")
 mimetypes.add_type("image/svg+xml", ".svg")
-mimetypes.add_type("model/gltf-binary", ".glb")
 
 
 # --------------------------- Helpers de archivos ---------------------------
@@ -205,6 +213,13 @@ def get_mp_webhook_secret() -> str:
     return str(load_secrets().get("mpWebhookSecret") or "").strip()
 
 
+def get_tryon_api_key() -> str:
+    env_key = os.environ.get("TRYON_API_KEY", "").strip()
+    if env_key:
+        return env_key
+    return str(load_secrets().get("tryonApiKey") or "").strip()
+
+
 def mask_secret(val: str) -> str:
     s = str(val or "")
     if not s:
@@ -217,6 +232,8 @@ def mask_secret(val: str) -> str:
 def get_public_config() -> dict:
     s = load_settings()
     token = get_mp_token()
+    tryon_key = get_tryon_api_key()
+    tryon_cfg = s.get("tryon") or DEFAULT_SETTINGS["tryon"]
     commerce = s["commerce"]
     active_coupons = [
         {"code": str(c.get("code", "")).upper(), "percent": int(c.get("percent") or 0)}
@@ -233,6 +250,7 @@ def get_public_config() -> dict:
             "shippingCost": int(commerce.get("shippingCost") or 0),
             "freeShippingFrom": int(commerce.get("freeShippingFrom") or 0),
             "transferDiscountPct": int(commerce.get("transferDiscountPct") or 0),
+            "comboDiscountPct": int(commerce.get("comboDiscountPct") or 0),
             "creditInstallments": commerce.get("creditInstallments") or {"1": 0.0, "3": 0.0, "6": 0.15},
             "coupons": active_coupons,
             "bankInfo": commerce.get("bankInfo") or DEFAULT_SETTINGS["commerce"]["bankInfo"],
@@ -244,6 +262,12 @@ def get_public_config() -> dict:
             "publicKey": s["mercadopago"].get("publicKey", ""),
             "enabled": bool((commerce.get("enabledMethods") or {}).get("mercadopago", True)),
         },
+        "tryon": {
+            "enabled": bool(tryon_cfg.get("enabled", True)),
+            "configured": bool(tryon_key),
+            "provider": str(tryon_cfg.get("provider") or "fashn"),
+            "maxPerHour": max(1, int(tryon_cfg.get("maxPerHour") or 3)),
+        },
         # Campos de compatibilidad con la versión anterior
         "paymentProvider": "mercadopago" if token else "simulado",
         "currency": "UYU",
@@ -251,6 +275,7 @@ def get_public_config() -> dict:
         "shippingCost": int(commerce.get("shippingCost") or 0),
         "freeShippingFrom": int(commerce.get("freeShippingFrom") or 0),
         "transferDiscountPct": int(commerce.get("transferDiscountPct") or 0),
+        "comboDiscountPct": int(commerce.get("comboDiscountPct") or 0),
         "creditInstallments": commerce.get("creditInstallments") or {"1": 0.0, "3": 0.0, "6": 0.15},
         "coupons": [c["code"] for c in active_coupons],
         "bankInfo": commerce.get("bankInfo") or DEFAULT_SETTINGS["commerce"]["bankInfo"],
@@ -746,21 +771,42 @@ def process_checkout(payload: dict, base_url: str):
     if errors:
         return 400, {"ok": False, "errores": errors}
 
-    # Descuentos, envío y recargo
+    # Descuentos (combo conjunto + cupón + transferencia), envío y recargo
+    combo_disc_pct = int(commerce.get("comboDiscountPct") or 0)
     discount = 0
     discount_details = []
+
+    if combo_disc_pct > 0 and clean_items:
+        by_design: dict[str, set[str]] = {}
+        for it in clean_items:
+            p = prod_map.get(it["id"])
+            did = str((p or {}).get("designId") or "").strip()
+            if did:
+                by_design.setdefault(did, set()).add(it["id"])
+        combo_designs = {did for did, pids in by_design.items() if len(pids) >= 2}
+        if combo_designs:
+            combo_base = sum(
+                it["lineTotal"]
+                for it in clean_items
+                if str((prod_map.get(it["id"]) or {}).get("designId") or "").strip() in combo_designs
+            )
+            combo_disc = round(combo_base * combo_disc_pct / 100)
+            if combo_disc > 0:
+                discount += combo_disc
+                discount_details.append({"label": f"{combo_disc_pct}% OFF Combo Conjunto", "amount": combo_disc})
+
     if coupon_code:
         cinfo = coupons_map.get(coupon_code)
         if not cinfo:
             return 400, {"ok": False, "errores": {"coupon": "El cupón ingresado no es válido o está inactivo."}}
         pct = int(cinfo.get("percent") or 0)
-        c_disc = round(subtotal * pct / 100)
+        c_disc = round(max(0, subtotal - discount) * pct / 100)
         discount += c_disc
         discount_details.append({"label": f"{pct}% OFF (cupón {coupon_code})", "amount": c_disc})
 
-    after_coupon = max(0, subtotal - discount)
+    after_promos = max(0, subtotal - discount)
     if pay_method == "transferencia" and transfer_disc_pct > 0:
-        transfer_disc = round(after_coupon * transfer_disc_pct / 100)
+        transfer_disc = round(after_promos * transfer_disc_pct / 100)
         discount += transfer_disc
         discount_details.append({"label": f"{transfer_disc_pct}% OFF por transferencia", "amount": transfer_disc})
 
@@ -1072,9 +1118,17 @@ def sanitize_product_payload(payload: dict, existing: dict | None = None) -> tup
     if not colors:
         return None, "Subí al menos una foto de la prenda."
 
-    model3d = str(payload.get("model3d") or "").strip() or CATEGORY_TO_MODEL3D.get(category, "tshirt")
+    editorial_img = str(payload.get("editorialImage") or "").strip()
+    if "editorialImage" not in payload and existing:
+        editorial_img = str(existing.get("editorialImage") or "").strip()
+    editorial_thumb = str(payload.get("editorialThumb") or editorial_img).strip()
+    if "editorialImage" not in payload and existing and existing.get("editorialThumb"):
+        editorial_thumb = str(existing.get("editorialThumb") or "").strip()
+
     pid = existing["id"] if existing else f"sf-u-{uuid.uuid4().hex[:8]}"
     images = [c["image"] for c in colors]
+    if editorial_img and editorial_img not in images:
+        images.insert(0, editorial_img)
     # Conservar hojas extra si era un producto existente del catálogo
     if existing:
         for img in existing.get("images") or []:
@@ -1095,16 +1149,94 @@ def sanitize_product_payload(payload: dict, existing: dict | None = None) -> tup
         "sizes": sizes,
         "images": images,
         "thumb": colors[0]["thumb"],
-        "model3d": model3d,
         "tags": tags,
         "page": existing.get("page", 999) if existing else 999,
         "description": description or f"{category} de {brand}. Disponible en {' y '.join(c['name'] for c in colors)}.",
     }
+    if editorial_img:
+        prod["editorialImage"] = editorial_img
+        prod["editorialThumb"] = editorial_thumb or editorial_img
     if compare_at:
         prod["compareAtPrice"] = compare_at
     if stock_map:
         prod["stock"] = stock_map
     return prod, None
+
+
+def handle_tryon(payload: dict, client_ip: str):
+    settings = load_settings()
+    tryon_cfg = settings.get("tryon") or DEFAULT_SETTINGS["tryon"]
+    if not tryon_cfg.get("enabled", True):
+        return 403, {"ok": False, "error": "El probador virtual está deshabilitado actualmente."}
+
+    api_key = get_tryon_api_key()
+    provider = str(tryon_cfg.get("provider") or "fashn").strip().lower()
+    max_per_hour = max(1, int(tryon_cfg.get("maxPerHour") or 3))
+
+    if not api_key:
+        return 503, {
+            "ok": False,
+            "notConfigured": True,
+            "error": "El Probador Virtual con IA requiere configurar una API Key (FASHN AI o fal.ai) desde el Panel Admin.",
+        }
+
+    pid = str(payload.get("productId") or "").strip()
+    color_name = str(payload.get("color") or "").strip()
+    user_photo = str(payload.get("photoDataUrl") or "").strip()
+
+    m = re.match(r"^data:image/(png|jpeg|jpg|webp);base64,(.+)$", user_photo, re.S | re.I)
+    if not m:
+        return 400, {"ok": False, "error": "Subí una foto válida en formato JPG, PNG o WebP."}
+    try:
+        raw = base64.b64decode(m.group(2), validate=True)
+    except Exception:
+        return 400, {"ok": False, "error": "No se pudo leer la foto enviada."}
+    if len(raw) == 0 or len(raw) > 6 * 1024 * 1024 or not _detect_image_magic(raw):
+        return 400, {"ok": False, "error": "La foto debe ser una imagen JPG/PNG/WebP válida de menos de 6 MB."}
+
+    products = load_products()
+    prod = next((p for p in products if isinstance(p, dict) and p.get("id") == pid), None)
+    if not prod:
+        return 404, {"ok": False, "error": "Prenda no encontrada."}
+
+    # Elegir foto plana de la prenda para el color elegido (mejor resultado en Virtual Try-On)
+    chosen_color = next((c for c in (prod.get("colors") or []) if c.get("name") == color_name), None)
+    if not chosen_color and prod.get("colors"):
+        chosen_color = prod["colors"][0]
+    garment_rel = (chosen_color or {}).get("image") or prod.get("thumb") or ""
+    garment_path = (PUBLIC_DIR / garment_rel.lstrip("/")).resolve()
+    try:
+        garment_path.relative_to(PUBLIC_DIR.resolve())
+    except ValueError:
+        return 400, {"ok": False, "error": "Imagen de prenda inválida."}
+
+    garment_data_url = file_to_data_url(garment_path)
+    if not garment_data_url:
+        return 404, {"ok": False, "error": "No se encontró la foto de la prenda en el servidor."}
+
+    now = time.time()
+    with STATE_LOCK:
+        hits = [t for t in TRYON_HITS.get(client_ip, []) if now - t < TRYON_WINDOW_SECONDS]
+        if len(hits) >= max_per_hour:
+            return 429, {
+                "ok": False,
+                "remaining": 0,
+                "error": f"Alcanzaste el límite de {max_per_hour} pruebas virtuales por hora. Volvé a intentar más tarde.",
+            }
+        hits.append(now)
+        TRYON_HITS[client_ip] = hits
+        remaining = max(0, max_per_hour - len(hits))
+
+    res = tryon_run(provider, api_key, user_photo, garment_data_url, category=prod.get("category") or "Remeras")
+    if not res.get("ok"):
+        # Devolver el crédito de rate limit si falló el proveedor
+        with STATE_LOCK:
+            cur = TRYON_HITS.get(client_ip, [])
+            if cur:
+                cur.pop()
+        return 502, {"ok": False, "error": res.get("error") or "No se pudo generar la prueba virtual."}
+
+    return 200, {"ok": True, "resultUrl": res["resultUrl"], "remaining": remaining, "provider": res.get("provider", provider)}
 
 
 # ------------------------------- HTTP Handler ------------------------------
@@ -1342,6 +1474,9 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
             env_tok = os.environ.get("MP_ACCESS_TOKEN", "").strip()
             stored_tok = str(sec.get("mpAccessToken") or "").strip()
             eff_tok = env_tok or stored_tok
+            env_tryon = os.environ.get("TRYON_API_KEY", "").strip()
+            stored_tryon = str(sec.get("tryonApiKey") or "").strip()
+            eff_tryon = env_tryon or stored_tryon
             return self.send_json(200, {
                 "ok": True,
                 "settings": load_settings(),
@@ -1350,6 +1485,11 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
                     "accessTokenMask": mask_secret(eff_tok),
                     "hasWebhookSecret": bool(get_mp_webhook_secret()),
                     "envOverride": bool(env_tok),
+                },
+                "tryonStatus": {
+                    "hasApiKey": bool(eff_tryon),
+                    "apiKeyMask": mask_secret(eff_tryon),
+                    "envOverride": bool(env_tryon),
                 },
             })
 
@@ -1530,12 +1670,30 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
                 revoke_other_sessions(cur_tok)
             return self.send_json(200, {"ok": True})
 
+        if path == "/api/tryon":
+            payload, err = self.read_json_body(max_bytes=9_000_000)
+            if err:
+                return self.send_json(400, {"ok": False, "error": err})
+            client_ip = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip() or self.client_address[0]
+            code, res = handle_tryon(payload, client_ip)
+            return self.send_json(code, res)
+
         if path == "/api/admin/mp/test":
             if not self.require_admin():
                 return
             payload, _ = self.read_json_body(max_bytes=20_000)
             tok = str((payload or {}).get("accessToken") or "").strip() or get_mp_token()
             res = mp_get_user(tok)
+            return self.send_json(200 if res.get("ok") else 400, res)
+
+        if path == "/api/admin/tryon/test":
+            if not self.require_admin():
+                return
+            payload, _ = self.read_json_body(max_bytes=20_000)
+            s = load_settings()
+            prov = str((payload or {}).get("provider") or (s.get("tryon") or {}).get("provider") or "fashn").strip()
+            key = str((payload or {}).get("apiKey") or "").strip() or get_tryon_api_key()
+            res = tryon_test_connection(prov, key)
             return self.send_json(200 if res.get("ok") else 400, res)
 
         if path == "/api/admin/upload":
@@ -1607,7 +1765,7 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
                 return self.send_json(400, {"ok": False, "error": err})
             with STATE_LOCK:
                 cur = load_settings()
-                for section in ("store", "theme", "contact", "commerce", "mercadopago"):
+                for section in ("store", "theme", "contact", "commerce", "mercadopago", "tryon"):
                     if section in payload and isinstance(payload[section], dict):
                         if section == "commerce":
                             # Preservar reemplazo limpio de lista coupons
@@ -1641,6 +1799,14 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
                     ws = str(payload["mpWebhookSecret"]).strip()
                     if ws:
                         sec["mpWebhookSecret"] = ws
+                        sec_changed = True
+                if payload.get("clearTryonKey"):
+                    sec.pop("tryonApiKey", None)
+                    sec_changed = True
+                elif payload.get("tryonApiKey"):
+                    tk = str(payload["tryonApiKey"]).strip()
+                    if tk:
+                        sec["tryonApiKey"] = tk
                         sec_changed = True
                 if sec_changed:
                     save_secrets(sec)

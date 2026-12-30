@@ -23,7 +23,7 @@ export function renderCart(app) {
     const shipMsg = cart.freeShippingRemaining > 0
       ? `Te faltan <strong>${formatPrice(cart.freeShippingRemaining)}</strong> para tener envío gratis`
       : `Ya tenés <strong>envío gratis</strong> en este pedido`;
-    const estimatedTotal = Math.max(0, cart.subtotal - cart.couponDiscount + cart.shippingIfDelivery);
+    const estimatedTotal = Math.max(0, cart.subtotal - (cart.comboDiscount || 0) - cart.couponDiscount + cart.shippingIfDelivery);
 
     app.innerHTML = `
       <section class="section page-section">
@@ -45,7 +45,7 @@ export function renderCart(app) {
             ${cart.items.map((it) => `
               <div class="cart-row-card">
                 <a href="#/producto/${esc(it.id)}" class="cart-row-img">
-                  <img src="${esc(it.product.thumb)}" alt="${esc(it.product.name)}" />
+                  <img src="${esc(it.product.editorialThumb || it.product.thumb)}" alt="${esc(it.product.name)}" />
                 </a>
                 <div class="cart-row-info">
                   <span class="badge badge-brand">${esc(it.product.brand)}</span>
@@ -76,6 +76,7 @@ export function renderCart(app) {
 
             <div class="summary-lines">
               <div class="summary-line"><span>Subtotal</span><span>${formatPrice(cart.subtotal)}</span></div>
+              ${cart.comboDiscount > 0 ? `<div class="summary-line discount"><span>Combo Conjunto (−${cart.comboPct}%)</span><span>−${formatPrice(cart.comboDiscount)}</span></div>` : ''}
               ${cart.couponDiscount > 0 ? `<div class="summary-line discount"><span>Descuento (${esc(cart.coupon)})</span><span>−${formatPrice(cart.couponDiscount)}</span></div>` : ''}
               <div class="summary-line"><span>Envío estimado</span><span>${cart.shippingIfDelivery === 0 ? 'GRATIS' : formatPrice(cart.shippingIfDelivery)}</span></div>
               <div class="summary-line total"><span>Total estimado</span><strong>${formatPrice(estimatedTotal)}</strong></div>

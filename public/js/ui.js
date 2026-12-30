@@ -1,5 +1,5 @@
-// Utilidades de UI: iconos SVG minimalistas, escape HTML, toasts, modal, drawer de carrito, vista rápida, guía de talles
-import { STORE_CONFIG, formatPrice } from './config.js';
+// Utilidades de UI: iconos SVG minimalistas, escape HTML, toasts, modal, drawer de carrito, vista rápida, probador IA, asistente de talle
+import { SITE_SETTINGS, STORE_CONFIG, formatPrice } from './config.js';
 import { addToCart, getCartDetailed, getOrderEntries, removeFromCart, updateCartQty } from './store.js';
 
 let currentModalCleanup = null;
@@ -24,6 +24,11 @@ const SVG_PATHS = {
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
   sliders: '<line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/>',
+  sparkles: '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/>',
+  ruler: '<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
 };
 
 export function icon(name, size = 18, className = '') {
@@ -191,6 +196,11 @@ export function renderCartDrawer() {
         <span>Subtotal</span>
         <strong>${formatPrice(cart.subtotal)}</strong>
       </div>
+      ${cart.comboDiscount > 0 ? `
+        <div class="summary-line discount">
+          <span>Combo Conjunto (−${cart.comboPct}%)</span>
+          <span>−${formatPrice(cart.comboDiscount)}</span>
+        </div>` : ''}
       ${cart.couponDiscount > 0 ? `
         <div class="summary-line discount">
           <span>Cupón ${esc(cart.coupon)}</span>
@@ -228,6 +238,7 @@ export function openQuickViewModal(product) {
   const colors = product.colors?.length ? product.colors : [{ name: 'Negro', hex: '#111111', image: product.thumb }];
   const startObj = colors[0];
   const images = product.images?.length ? product.images : [product.thumb];
+  const initialImg = product.editorialImage || startObj.image || images[0];
   const transferPct = Number(STORE_CONFIG.transferDiscountPct || 0);
   const transferPrice = Math.round((product.price || 0) * (1 - transferPct / 100));
 
@@ -243,8 +254,8 @@ export function openQuickViewModal(product) {
   const html = `
     <div class="qv-modal-grid">
       <div class="qv-media">
-        <div class="qv-main-wrap">
-          <img id="qv-main-img" src="${esc(startObj.image || images[0])}" alt="${esc(product.name)}" />
+        <div class="qv-main-wrap ${product.editorialImage ? 'is-editorial' : ''}">
+          <img id="qv-main-img" src="${esc(initialImg)}" alt="${esc(product.name)}" />
         </div>
         ${images.length > 1 ? `
           <div class="qv-thumbs">
@@ -293,13 +304,19 @@ export function openQuickViewModal(product) {
     content: html,
     wide: true,
     mountFn: (container) => {
+      const mainWrap = container.querySelector('.qv-main-wrap');
       const mainImg = container.querySelector('#qv-main-img');
       const colorLabel = container.querySelector('#qv-color-label');
+      const setQvImage = (src) => {
+        if (!mainImg || !src) return;
+        mainImg.src = src;
+        mainWrap?.classList.toggle('is-editorial', Boolean(product.editorialImage && src === product.editorialImage));
+      };
 
       container.querySelectorAll('[data-qv-thumb]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const idx = Number(btn.dataset.qvThumb);
-          if (mainImg && images[idx]) mainImg.src = images[idx];
+          if (images[idx]) setQvImage(images[idx]);
           container.querySelectorAll('[data-qv-thumb]').forEach((b) => b.classList.remove('active'));
           btn.classList.add('active');
         });
@@ -313,7 +330,7 @@ export function openQuickViewModal(product) {
           container.querySelectorAll('[data-color-idx]').forEach((b) => b.classList.remove('active'));
           btn.classList.add('active');
           if (selectedColor.image && mainImg) {
-            mainImg.src = selectedColor.image;
+            setQvImage(selectedColor.image);
             const matchIdx = images.indexOf(selectedColor.image);
             container.querySelectorAll('[data-qv-thumb]').forEach((b) => {
               b.classList.toggle('active', Number(b.dataset.qvThumb) === matchIdx);
@@ -385,6 +402,320 @@ export function openSizeGuideModal() {
   });
 }
 
+const SIZE_CHART = [
+  { size: 'S', chest: 52, length: 68 },
+  { size: 'M', chest: 55, length: 71 },
+  { size: 'L', chest: 58, length: 74 },
+  { size: 'XL', chest: 61, length: 77 },
+  { size: 'XXL', chest: 64, length: 79 },
+];
+
+export function openSizeAdvisorModal(product, onSelectSize = null) {
+  const allowed = product?.sizes?.length ? product.sizes : ['S', 'M', 'L', 'XL', 'XXL'];
+  let height = 174;
+  let weight = 72;
+  let fit = 'regular';
+
+  function computeRecommendation() {
+    // Puntaje antropométrico calibrado para streetwear unisex (S a XXL)
+    let score = (height - 158) * 0.045 + (weight - 54) * 0.068;
+    if (fit === 'ajustado') score -= 0.7;
+    if (fit === 'oversize') score += 0.9;
+
+    let idx = 0;
+    if (score < 1.25) idx = 0;
+    else if (score < 2.45) idx = 1;
+    else if (score < 3.65) idx = 2;
+    else if (score < 4.95) idx = 3;
+    else idx = 4;
+
+    const target = SIZE_CHART[idx];
+    // Mapear al talle más cercano disponible en la prenda
+    const matched = allowed.includes(target.size)
+      ? target.size
+      : (allowed[Math.min(allowed.length - 1, idx)] || allowed[0]);
+    const chartRow = SIZE_CHART.find((r) => r.size === matched) || target;
+    const oos = product ? isSizeOutOfStock(product, matched) : false;
+    return { size: matched, chest: chartRow.chest, length: chartRow.length, oos };
+  }
+
+  openModal({
+    title: 'Asistente de talle',
+    content: `
+      <div class="advisor-wrap">
+        <p class="muted small">Indicá tu altura, peso y cómo te gusta usar la prenda para calcular el talle ideal.</p>
+        <div class="advisor-sliders">
+          <div class="advisor-field">
+            <div class="advisor-field-head">
+              <span>Altura</span>
+              <strong id="adv-h-val">${height} cm</strong>
+            </div>
+            <input type="range" id="adv-h" min="150" max="205" value="${height}" class="sf-range" />
+          </div>
+          <div class="advisor-field">
+            <div class="advisor-field-head">
+              <span>Peso</span>
+              <strong id="adv-w-val">${weight} kg</strong>
+            </div>
+            <input type="range" id="adv-w" min="45" max="125" value="${weight}" class="sf-range" />
+          </div>
+        </div>
+
+        <div class="advisor-fit-block">
+          <span class="muted small">¿Cómo preferís el calce?</span>
+          <div class="advisor-fit-pills" role="group" aria-label="Preferencia de calce">
+            <button type="button" class="size-pill" data-adv-fit="ajustado">Ajustado</button>
+            <button type="button" class="size-pill active" data-adv-fit="regular">Regular</button>
+            <button type="button" class="size-pill" data-adv-fit="oversize">Oversize</button>
+          </div>
+        </div>
+
+        <div class="advisor-result" id="adv-result"></div>
+
+        <div class="advisor-actions">
+          ${onSelectSize ? `<button type="button" class="btn btn-primary btn-block" id="adv-apply-btn">Seleccionar talle recomendado</button>` : ''}
+          <button type="button" class="btn btn-ghost btn-block btn-sm" id="adv-guide-btn">Ver tabla completa de medidas</button>
+        </div>
+      </div>
+    `,
+    mountFn: (el) => {
+      const hIn = el.querySelector('#adv-h');
+      const wIn = el.querySelector('#adv-w');
+      const hVal = el.querySelector('#adv-h-val');
+      const wVal = el.querySelector('#adv-w-val');
+      const resBox = el.querySelector('#adv-result');
+      const applyBtn = el.querySelector('#adv-apply-btn');
+
+      let currentRec = computeRecommendation();
+
+      function refresh() {
+        currentRec = computeRecommendation();
+        const fitLabel = { ajustado: 'calce ajustado', regular: 'calce regular', oversize: 'calce oversize' }[fit];
+        resBox.innerHTML = `
+          <div class="advisor-badge">${esc(currentRec.size)}</div>
+          <div>
+            <div class="eyebrow">TALLE RECOMENDADO</div>
+            <strong>Talle ${esc(currentRec.size)} · ${esc(fitLabel)}</strong>
+            <div class="muted xs">Referencia aproximada: ${currentRec.chest} cm de pecho × ${currentRec.length} cm de largo.</div>
+            ${currentRec.oos ? `<div class="field-error" style="margin-top:4px">Este talle figura sin stock actualmente.</div>` : ''}
+          </div>
+        `;
+        if (applyBtn) {
+          applyBtn.textContent = currentRec.oos ? `Talle ${currentRec.size} sin stock` : `Seleccionar talle ${currentRec.size}`;
+          applyBtn.disabled = currentRec.oos;
+        }
+      }
+      refresh();
+
+      hIn.addEventListener('input', () => {
+        height = Number(hIn.value);
+        hVal.textContent = `${height} cm`;
+        refresh();
+      });
+      wIn.addEventListener('input', () => {
+        weight = Number(wIn.value);
+        wVal.textContent = `${weight} kg`;
+        refresh();
+      });
+      el.querySelectorAll('[data-adv-fit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          fit = btn.dataset.advFit;
+          el.querySelectorAll('[data-adv-fit]').forEach((b) => b.classList.toggle('active', b === btn));
+          refresh();
+        });
+      });
+      applyBtn?.addEventListener('click', () => {
+        if (onSelectSize && currentRec && !currentRec.oos) {
+          onSelectSize(currentRec.size);
+          closeModal();
+          toast(`Talle ${currentRec.size} seleccionado`, 'success');
+        }
+      });
+      el.querySelector('#adv-guide-btn')?.addEventListener('click', () => {
+        openSizeGuideModal();
+      });
+    },
+  });
+}
+
+function compressPhotoFile(file, maxSide = 1200) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('No se pudo leer tu foto.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('El archivo no es una imagen válida.'));
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxSide || height > maxSide) {
+          const scale = maxSide / Math.max(width, height);
+          width = Math.max(1, Math.round(width * scale));
+          height = Math.max(1, Math.round(height * scale));
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.88));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export function openTryOnModal(product, selectedColor = null) {
+  if (!product) return;
+  const colorObj = selectedColor || product.colors?.[0] || { name: 'Negro', hex: '#111111', image: product.thumb };
+  const garmentImg = colorObj.image || product.thumb;
+  const tryonCfg = SITE_SETTINGS.tryon || {};
+  const isConfigured = Boolean(tryonCfg.configured);
+
+  let userDataUrl = '';
+  let running = false;
+
+  openModal({
+    title: `Probador Virtual IA · ${product.brand}`,
+    wide: true,
+    content: `
+      <div class="tryon-wrap">
+        <div class="tryon-grid">
+          <div class="tryon-panel">
+            <span class="eyebrow">1. PRENDA ELEGIDA</span>
+            <div class="tryon-garment-box">
+              <img src="${esc(garmentImg)}" alt="${esc(product.name)}" />
+              <div class="tryon-garment-meta">
+                <strong>${esc(product.name)}</strong>
+                <span class="muted xs">Color: ${esc(colorObj.name)} · ${formatPrice(product.price)}</span>
+              </div>
+            </div>
+
+            <span class="eyebrow" style="margin-top:12px">2. SUBÍ TU FOTO</span>
+            <label class="tryon-dropzone" id="tryon-dropzone">
+              <input type="file" id="tryon-file" accept="image/jpeg,image/png,image/webp" hidden />
+              <div class="tryon-drop-inner" id="tryon-drop-inner">
+                ${icon('upload', 26)}
+                <strong>Elegí una foto tuya</strong>
+                <span class="muted xs">Frente o 3/4, buena luz, fondo simple (JPG/PNG/WebP)</span>
+              </div>
+              <img id="tryon-user-preview" class="tryon-preview-img" hidden alt="Tu foto" />
+            </label>
+
+            ${!isConfigured ? `
+              <div class="info-box tryon-setup-note">
+                <strong>Activación pendiente (para el dueño):</strong>
+                <p class="xs muted" style="margin:4px 0 0">Cargá tu API Key de FASHN AI o fal.ai en <a href="#/admin" class="link-btn" id="tryon-go-admin">Panel Admin → Probador IA</a> para generar pruebas reales con fotos de clientes.</p>
+              </div>` : ''}
+
+            <button type="button" class="btn btn-primary btn-block btn-lg" id="tryon-run-btn" disabled>
+              ${icon('sparkles', 17)} Generar prueba virtual
+            </button>
+            <div class="muted xs" id="tryon-status-note">Tu foto se usa únicamente para generar la vista previa y no se almacena en la tienda.</div>
+          </div>
+
+          <div class="tryon-panel">
+            <span class="eyebrow">3. RESULTADO</span>
+            <div class="tryon-result-stage" id="tryon-result-stage">
+              <div class="tryon-placeholder">
+                ${icon('camera', 34)}
+                <p>Subí tu foto a la izquierda y tocá <strong>Generar prueba virtual</strong> para ver cómo te queda esta prenda.</p>
+              </div>
+            </div>
+            <div class="tryon-result-actions" id="tryon-result-actions" hidden>
+              <a href="#" download="streetflow-tryon.jpg" class="btn btn-outline btn-sm" id="tryon-download-btn" target="_blank" rel="noopener">
+                ${icon('download', 15)} Descargar foto
+              </a>
+              <button type="button" class="btn btn-ghost btn-sm" id="tryon-retry-btn">Probar otra foto</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `,
+    mountFn: (el) => {
+      const fileInp = el.querySelector('#tryon-file');
+      const dropInner = el.querySelector('#tryon-drop-inner');
+      const previewImg = el.querySelector('#tryon-user-preview');
+      const runBtn = el.querySelector('#tryon-run-btn');
+      const stage = el.querySelector('#tryon-result-stage');
+      const actions = el.querySelector('#tryon-result-actions');
+      const downloadBtn = el.querySelector('#tryon-download-btn');
+      const noteEl = el.querySelector('#tryon-status-note');
+
+      el.querySelector('#tryon-go-admin')?.addEventListener('click', closeModal);
+
+      fileInp.addEventListener('change', async () => {
+        const f = fileInp.files?.[0];
+        if (!f) return;
+        try {
+          userDataUrl = await compressPhotoFile(f, 1200);
+          previewImg.src = userDataUrl;
+          previewImg.hidden = false;
+          dropInner.hidden = true;
+          runBtn.disabled = false;
+        } catch (err) {
+          toast(err.message || 'No se pudo procesar la foto', 'error');
+        }
+      });
+
+      el.querySelector('#tryon-retry-btn')?.addEventListener('click', () => {
+        fileInp.value = '';
+        fileInp.click();
+      });
+
+      runBtn.addEventListener('click', async () => {
+        if (!userDataUrl || running) return;
+        running = true;
+        runBtn.disabled = true;
+        actions.hidden = true;
+        stage.innerHTML = `
+          <div class="tryon-loading">
+            <div class="loader-ring"></div>
+            <strong>Ajustando la prenda a tu foto…</strong>
+            <span class="muted xs">Suele demorar entre 10 y 25 segundos.</span>
+          </div>`;
+        try {
+          const res = await fetch('/api/tryon', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              productId: product.id,
+              color: colorObj.name,
+              photoDataUrl: userDataUrl,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok || !data.resultUrl) {
+            const msg = data.error || 'No se pudo generar la prueba virtual.';
+            stage.innerHTML = `
+              <div class="tryon-placeholder">
+                ${icon('alert', 32)}
+                <p>${esc(msg)}</p>
+                ${data.notConfigured ? `<a href="#/admin" class="btn btn-outline btn-sm" id="tryon-err-admin">Configurar en Panel Admin</a>` : ''}
+              </div>`;
+            stage.querySelector('#tryon-err-admin')?.addEventListener('click', closeModal);
+            toast(msg, 'error');
+            return;
+          }
+          stage.innerHTML = `<img class="tryon-result-img" src="${esc(data.resultUrl)}" alt="Resultado prueba virtual" />`;
+          downloadBtn.href = data.resultUrl;
+          actions.hidden = false;
+          if (typeof data.remaining === 'number') {
+            noteEl.textContent = `Prueba lista. Te quedan ${data.remaining} prueba${data.remaining === 1 ? '' : 's'} disponible${data.remaining === 1 ? '' : 's'} esta hora.`;
+          }
+          toast('Prueba virtual generada', 'success');
+        } catch {
+          stage.innerHTML = `<div class="tryon-placeholder">${icon('alert', 32)}<p>Error de conexión al generar la prueba.</p></div>`;
+          toast('Error de conexión con el servidor', 'error');
+        } finally {
+          running = false;
+          runBtn.disabled = !userDataUrl;
+        }
+      });
+    },
+  });
+}
+
 export function openMyOrdersModal() {
   const entries = getOrderEntries();
   if (entries.length === 0) {
@@ -416,8 +747,12 @@ export function openMyOrdersModal() {
 }
 
 export function renderProductCard(product, { showSecondImage = true } = {}) {
-  const secondSrc = product.colors?.[1]?.thumb || product.images?.[1] || '';
-  const hasSecond = showSecondImage && Boolean(secondSrc);
+  const hasEditorial = Boolean(product.editorialThumb || product.editorialImage);
+  const primarySrc = hasEditorial ? (product.editorialThumb || product.editorialImage) : product.thumb;
+  const secondSrc = hasEditorial
+    ? product.thumb
+    : (product.colors?.[1]?.thumb || product.images?.[1] || '');
+  const hasSecond = showSecondImage && Boolean(secondSrc) && secondSrc !== primarySrc;
   const firstColor = product.colors?.[0] || { name: 'Negro', hex: '#111111' };
   const badges = [];
   if (product.tags?.includes('oferta')) badges.push('<span class="badge badge-sale">OFERTA</span>');
@@ -434,9 +769,9 @@ export function renderProductCard(product, { showSecondImage = true } = {}) {
 
   return `
     <article class="product-card" data-product-id="${esc(product.id)}" data-tilt>
-      <div class="card-media">
+      <div class="card-media ${hasEditorial ? 'has-editorial' : ''}">
         <a href="#/producto/${esc(product.id)}" class="card-img-link" aria-label="${esc(product.name)}">
-          <img class="card-img primary" src="${esc(product.thumb)}" alt="${esc(product.name)}" loading="lazy" decoding="async" />
+          <img class="card-img primary ${hasEditorial ? 'editorial' : ''}" src="${esc(primarySrc)}" alt="${esc(product.name)}" loading="lazy" decoding="async" />
           ${hasSecond ? `<img class="card-img secondary" src="${esc(secondSrc)}" alt="" loading="lazy" decoding="async" aria-hidden="true" />` : ''}
         </a>
         <div class="card-badges">

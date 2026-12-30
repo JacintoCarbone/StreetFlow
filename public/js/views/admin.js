@@ -67,12 +67,14 @@ export function renderAdmin(app) {
   let activeTab = 'orders';
   let settings = null;
   let mpStatus = { hasAccessToken: false, accessTokenMask: '', hasWebhookSecret: false, envOverride: false };
+  let tryonStatus = { hasApiKey: false, apiKeyMask: '', envOverride: false, provider: 'fashn' };
   let orders = [];
   let orderFilter = 'todos';
   let catalogQuery = '';
   let catalogCat = '';
   let catalogPage = 1;
   let mpTestMsg = null;
+  let tryonTestMsg = null;
 
   async function boot() {
     app.innerHTML = `<div class="app-loader"><div class="loader-ring"></div><span>Cargando panel de administración…</span></div>`;
@@ -184,6 +186,7 @@ export function renderAdmin(app) {
     if (sRes.ok) {
       settings = sRes.data.settings;
       mpStatus = sRes.data.mercadopagoStatus || mpStatus;
+      tryonStatus = sRes.data.tryonStatus || tryonStatus;
     }
     if (oRes.ok) {
       orders = oRes.data.orders || [];
@@ -214,6 +217,7 @@ export function renderAdmin(app) {
     if (sRes.ok) {
       settings = sRes.data.settings;
       mpStatus = sRes.data.mercadopagoStatus || mpStatus;
+      tryonStatus = sRes.data.tryonStatus || tryonStatus;
     }
   }
 
@@ -224,6 +228,7 @@ export function renderAdmin(app) {
       { id: 'brand', label: 'Tienda y colores' },
       { id: 'contact', label: 'Contacto y envíos' },
       { id: 'mp', label: 'Mercado Pago' },
+      { id: 'tryon', label: 'Probador IA' },
       { id: 'catalog', label: `Ropa (${state.products.length})` },
       { id: 'security', label: 'Seguridad' },
     ];
@@ -271,6 +276,7 @@ export function renderAdmin(app) {
     else if (activeTab === 'brand') renderBrandTab(body);
     else if (activeTab === 'contact') renderContactTab(body);
     else if (activeTab === 'mp') renderMpTab(body);
+    else if (activeTab === 'tryon') renderTryonTab(body);
     else if (activeTab === 'catalog') renderCatalogTab(body);
     else if (activeTab === 'security') renderSecurityTab(body);
   }
@@ -587,6 +593,9 @@ export function renderAdmin(app) {
           <label class="field">% OFF por transferencia
             <input type="number" name="transferDiscountPct" min="0" max="50" value="${Number(com.transferDiscountPct || 0)}" />
           </label>
+          <label class="field">% OFF Combo conjunto (2+ prendas mismo diseño)
+            <input type="number" name="comboDiscountPct" min="0" max="50" value="${Number(com.comboDiscountPct ?? 10)}" />
+          </label>
         </div>
 
         <hr class="admin-hr" />
@@ -650,6 +659,7 @@ export function renderAdmin(app) {
           shippingCost: Number(form.shippingCost.value) || 0,
           freeShippingFrom: Number(form.freeShippingFrom.value) || 0,
           transferDiscountPct: Number(form.transferDiscountPct.value) || 0,
+          comboDiscountPct: Number(form.comboDiscountPct.value) || 0,
           bankInfo: {
             banco: form.banco.value.trim(),
             tipoCuenta: form.tipoCuenta.value.trim(),
@@ -818,7 +828,105 @@ export function renderAdmin(app) {
     });
   }
 
-  // ------------------------ TAB 5: ROPA / CATÁLOGO -------------------------
+  // ------------------------- TAB 5: PROBADOR IA ----------------------------
+  function renderTryonTab(body) {
+    const tr = settings.tryon || { enabled: true, provider: 'fashn', maxPerHour: 3 };
+    const isEnabled = tr.enabled !== false;
+    const statusClass = tryonStatus.hasApiKey ? (isEnabled ? 'ok' : 'pending') : 'neutral';
+    const statusText = tryonStatus.hasApiKey
+      ? (isEnabled ? `ACTIVO · ${(tr.provider || 'fashn').toUpperCase()}` : 'CONFIGURADO · PAUSADO EN TIENDA')
+      : 'PENDIENTE DE API KEY';
+
+    body.innerHTML = `
+      <div class="admin-card admin-form-stack">
+        <div class="mp-status-banner ${statusClass}">
+          <strong>${statusText}</strong>
+          ${tryonStatus.hasApiKey
+            ? `<span class="mono xs">API Key guardada: ${esc(tryonStatus.apiKeyMask)} ${tryonStatus.envOverride ? '(por variable de entorno TRYON_API_KEY)' : ''}</span>`
+            : '<span class="xs">Cargá tu API Key de FASHN AI o fal.ai para que los clientes puedan probarse las prendas con su foto.</span>'}
+        </div>
+
+        <details class="mp-guide">
+          <summary>¿Cómo obtengo mi API Key del Probador Virtual IA? (Guía rápida)</summary>
+          <ol>
+            <li><strong>Opción recomendada — FASHN AI:</strong> entrá a <code>app.fashn.ai/api</code>, creá una cuenta, cargá créditos (aprox. USD 0.075 por prueba) y generá una API Key.</li>
+            <li><strong>Opción alternativa — fal.ai:</strong> entrá a <code>fal.ai/dashboard/keys</code>, creá una API Key y seleccioná el proveedor <strong>fal.ai (FASHN v1.5)</strong> abajo.</li>
+            <li>Pegá tu API Key en el campo de abajo, guardá y tocá <strong>"Probar conexión"</strong>.</li>
+            <li>Las fotos de clientes se procesan en memoria y <strong>no se guardan</strong> en tu servidor; además tenés límite por IP por hora para controlar costos.</li>
+          </ol>
+        </details>
+
+        <form id="admin-tryon-form" class="admin-form-stack">
+          <label class="checkbox-row">
+            <input type="checkbox" name="enabled" ${isEnabled ? 'checked' : ''} />
+            <span>Mostrar botón <strong>"Probátelo con IA"</strong> en las fichas de remeras, buzos, hoodies, camperas, joggers y shorts</span>
+          </label>
+
+          <div class="form-grid-2">
+            <label class="field">Proveedor de IA
+              <select name="provider" class="sf-select">
+                <option value="fashn" ${(tr.provider || 'fashn') === 'fashn' ? 'selected' : ''}>FASHN AI (Recomendado)</option>
+                <option value="fal" ${tr.provider === 'fal' ? 'selected' : ''}>fal.ai (FASHN v1.5)</option>
+              </select>
+            </label>
+            <label class="field">Máximo de pruebas por IP / hora
+              <input type="number" name="maxPerHour" min="1" max="30" value="${Number(tr.maxPerHour || 3)}" />
+            </label>
+            <label class="field span-2">API Key ${tryonStatus.hasApiKey ? '(dejar vacío para conservar la guardada)' : ''}
+              <input type="password" name="tryonApiKey" autocomplete="off" placeholder="fa-... o clave de fal.ai" />
+            </label>
+          </div>
+
+          ${tryonTestMsg ? `<div class="info-box ${tryonTestMsg.ok ? 'mp-test-ok' : 'mp-test-err'}">${esc(tryonTestMsg.text)}</div>` : ''}
+
+          <div class="admin-inline-actions">
+            <button type="submit" class="btn btn-primary btn-lg">Guardar Probador IA</button>
+            <button type="button" class="btn btn-outline" id="btn-tryon-test">Probar conexión</button>
+            ${tryonStatus.hasApiKey && !tryonStatus.envOverride ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-tryon-clear">Quitar API Key</button>` : ''}
+          </div>
+        </form>
+      </div>
+    `;
+
+    const form = body.querySelector('#admin-tryon-form');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const patch = {
+        tryon: {
+          enabled: form.enabled.checked,
+          provider: form.provider.value,
+          maxPerHour: Math.max(1, Math.min(30, Number(form.maxPerHour.value) || 3)),
+        },
+      };
+      if (form.tryonApiKey.value.trim()) patch.tryonApiKey = form.tryonApiKey.value.trim();
+      tryonTestMsg = null;
+      const ok = await saveSettingsPatch(patch, 'Configuración de Probador IA guardada');
+      if (ok) renderTryonTab(body);
+    });
+
+    body.querySelector('#btn-tryon-test').addEventListener('click', async () => {
+      const typed = form.tryonApiKey.value.trim();
+      toast('Validando conexión con el proveedor de IA…', 'info');
+      const res = await apiFetch('/api/admin/tryon/test', {
+        method: 'POST',
+        body: { provider: form.provider.value, ...(typed ? { apiKey: typed } : {}) },
+      });
+      if (res.ok && res.data.ok) {
+        tryonTestMsg = { ok: true, text: res.data.message || 'Conexión validada correctamente.' };
+      } else {
+        tryonTestMsg = { ok: false, text: res.data.error || 'No se pudo validar la API Key.' };
+      }
+      renderTryonTab(body);
+    });
+
+    body.querySelector('#btn-tryon-clear')?.addEventListener('click', async () => {
+      tryonTestMsg = null;
+      const ok = await saveSettingsPatch({ clearTryonKey: true }, 'API Key de Probador IA eliminada');
+      if (ok) renderTryonTab(body);
+    });
+  }
+
+  // ------------------------ TAB 6: ROPA / CATÁLOGO -------------------------
   function renderCatalogTab(body) {
     const q = normalizeText(catalogQuery);
     const filtered = state.products.filter((p) => {
@@ -863,8 +971,8 @@ export function renderAdmin(app) {
             <tbody>
               ${slice.map((p) => `
                 <tr>
-                  <td><img src="${esc(p.thumb)}" alt="" class="admin-prod-thumb" loading="lazy" /></td>
-                  <td><strong>${esc(p.name)}</strong></td>
+                  <td><img src="${esc(p.editorialThumb || p.thumb)}" alt="" class="admin-prod-thumb" loading="lazy" /></td>
+                  <td><strong>${esc(p.name)}</strong>${p.editorialImage ? ' <span class="badge badge-new">EDITORIAL</span>' : ''}</td>
                   <td>${esc(p.brand)}</td>
                   <td>${esc(p.category)}</td>
                   <td><strong>${formatPrice(p.price)}</strong></td>
@@ -951,6 +1059,8 @@ export function renderAdmin(app) {
     const colorsDraft = isEdit && existing.colors?.length
       ? existing.colors.map((c) => ({ ...c }))
       : [{ name: 'Negro', hex: '#111111', image: '', thumb: '' }];
+    let editorialImage = existing?.editorialImage || '';
+    let editorialThumb = existing?.editorialThumb || '';
 
     const html = `
       <form id="prod-modal-form" class="admin-form-stack">
@@ -992,6 +1102,14 @@ export function renderAdmin(app) {
           <label class="checkbox-row"><input type="checkbox" name="tag_oferta" ${existing?.tags?.includes('oferta') ? 'checked' : ''} /> Oferta</label>
         </div>
 
+        <div class="admin-logo-box">
+          <div>
+            <strong>Foto editorial en modelo (opcional)</strong>
+            <p class="muted xs">Se muestra como portada principal en inicio, tarjetas (con hover a la prenda plana) y ficha del producto.</p>
+          </div>
+          <div class="admin-logo-controls" id="prod-editorial-controls"></div>
+        </div>
+
         <div class="admin-colors-editor">
           <div class="admin-card-head">
             <strong>Fotos y colores</strong>
@@ -1014,6 +1132,37 @@ export function renderAdmin(app) {
       mountFn: (modalEl) => {
         const form = modalEl.querySelector('#prod-modal-form');
         const colorsList = modalEl.querySelector('#prod-colors-list');
+        const editorialCtrl = modalEl.querySelector('#prod-editorial-controls');
+
+        function drawEditorial() {
+          editorialCtrl.innerHTML = `
+            ${editorialImage ? `<img src="${esc(editorialThumb || editorialImage)}" alt="Editorial" class="admin-prod-thumb" />` : `<span class="muted xs">Sin foto editorial</span>`}
+            <label class="btn btn-outline btn-sm">Subir editorial
+              <input type="file" id="prod-editorial-file" accept="image/png,image/jpeg,image/webp" hidden />
+            </label>
+            ${editorialImage ? `<button type="button" class="link-danger" id="prod-editorial-clear">Quitar</button>` : ''}
+          `;
+          editorialCtrl.querySelector('#prod-editorial-file')?.addEventListener('change', async (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            try {
+              toast('Subiendo foto editorial…', 'info');
+              const path = await uploadImageFile(f);
+              editorialImage = path;
+              editorialThumb = path;
+              drawEditorial();
+              toast('Foto editorial subida', 'success');
+            } catch (err) {
+              toast(err.message, 'error');
+            }
+          });
+          editorialCtrl.querySelector('#prod-editorial-clear')?.addEventListener('click', () => {
+            editorialImage = '';
+            editorialThumb = '';
+            drawEditorial();
+          });
+        }
+        drawEditorial();
 
         function drawColors() {
           colorsList.innerHTML = colorsDraft.map((c, i) => `
@@ -1080,6 +1229,8 @@ export function renderAdmin(app) {
             description: form.description.value.trim(),
             tags,
             colors: validColors,
+            editorialImage,
+            editorialThumb,
           };
           const url = isEdit ? `/api/admin/products/${encodeURIComponent(existing.id)}` : '/api/admin/products';
           const res = await apiFetch(url, { method: isEdit ? 'PUT' : 'POST', body: payload });

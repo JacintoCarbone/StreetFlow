@@ -59,12 +59,19 @@ export const SITE_SETTINGS = {
     publicKey: '',
     enabled: true,
   },
+  tryon: {
+    enabled: true,
+    configured: false,
+    provider: 'fashn',
+    maxPerHour: 3,
+  },
   commerce: {
     currency: 'UYU',
     locale: 'es-UY',
     shippingCost: 250,
     freeShippingFrom: 4500,
     transferDiscountPct: 10,
+    comboDiscountPct: 10,
     creditInstallments: { 1: 0, 3: 0, 6: 0.15 },
     coupons: [{ code: 'STREET10', percent: 10 }],
     bankInfo: {
@@ -90,6 +97,7 @@ export const STORE_CONFIG = {
   shippingCost: 250,
   freeShippingFrom: 4500,
   transferDiscountPct: 10,
+  comboDiscountPct: 10,
   creditInstallments: { 1: 0, 3: 0, 6: 0.15 },
   coupons: {
     STREET10: { type: 'percent', value: 10, label: '10% OFF (STREET10)' },
@@ -281,6 +289,7 @@ export function ingestPublicConfig(data) {
   if (data.theme) SITE_SETTINGS.theme = { ...SITE_SETTINGS.theme, ...data.theme };
   if (data.contact) SITE_SETTINGS.contact = { ...SITE_SETTINGS.contact, ...data.contact };
   if (data.mercadopago) SITE_SETTINGS.mercadopago = { ...SITE_SETTINGS.mercadopago, ...data.mercadopago };
+  if (data.tryon) SITE_SETTINGS.tryon = { ...SITE_SETTINGS.tryon, ...data.tryon };
   if (data.commerce) {
     SITE_SETTINGS.commerce = {
       ...SITE_SETTINGS.commerce,
@@ -294,6 +303,7 @@ export function ingestPublicConfig(data) {
   STORE_CONFIG.shippingCost = Number(SITE_SETTINGS.commerce.shippingCost ?? data.shippingCost ?? 250);
   STORE_CONFIG.freeShippingFrom = Number(SITE_SETTINGS.commerce.freeShippingFrom ?? data.freeShippingFrom ?? 4500);
   STORE_CONFIG.transferDiscountPct = Number(SITE_SETTINGS.commerce.transferDiscountPct ?? data.transferDiscountPct ?? 10);
+  STORE_CONFIG.comboDiscountPct = Number(SITE_SETTINGS.commerce.comboDiscountPct ?? data.comboDiscountPct ?? 10);
   STORE_CONFIG.creditInstallments = SITE_SETTINGS.commerce.creditInstallments || { 1: 0, 3: 0, 6: 0.15 };
   STORE_CONFIG.bankInfo = SITE_SETTINGS.commerce.bankInfo;
   STORE_CONFIG.enabledMethods = SITE_SETTINGS.commerce.enabledMethods;
