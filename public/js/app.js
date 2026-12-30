@@ -57,7 +57,13 @@ function renderBrandsPage(app) {
     const map = new Map();
     for (const p of state.products) {
       const b = p.brand || 'Sin marca';
-      if (!map.has(b)) map.set(b, { brand: b, count: 0, thumb: p.thumb });
+      const thumb = p.editorialThumb || p.thumb;
+      if (!map.has(b)) map.set(b, { brand: b, count: 0, thumb });
+      else if (p.editorialThumb && !map.get(b).hasEditorial) {
+        map.get(b).thumb = p.editorialThumb;
+        map.get(b).hasEditorial = true;
+      }
+      if (p.editorialThumb) map.get(b).hasEditorial = true;
       map.get(b).count++;
     }
     const list = [...map.values()].sort((a, b) => b.count - a.count);

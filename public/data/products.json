@@ -1,5 +1,248 @@
 [
   {
+    "id": "sl-001-remera",
+    "slug": "remera-streetline-originals",
+    "name": "Remera StreetLine Originals",
+    "brand": "StreetLine",
+    "design": "Originals Drop 01",
+    "designId": "sl001",
+    "category": "Remeras",
+    "price": 1290,
+    "currency": "UYU",
+    "colors": [
+      {
+        "name": "Negro",
+        "hex": "#111111",
+        "image": "img/products/sl-001-remera/negro.webp",
+        "thumb": "img/products/sl-001-remera/negro-thumb.webp",
+        "sheet": "img/designs/sl001-negro-sheet.webp",
+        "print": null
+      }
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "images": [
+      "img/editorial/sl-001-remera.webp",
+      "img/products/sl-001-remera/negro.webp",
+      "img/designs/sl001-negro-sheet.webp"
+    ],
+    "thumb": "img/products/sl-001-remera/negro-thumb.webp",
+    "editorialImage": "img/editorial/sl-001-remera.webp",
+    "editorialThumb": "img/editorial/sl-001-remera-thumb.webp",
+    "tags": [
+      "destacado",
+      "nuevo"
+    ],
+    "page": 0,
+    "description": "Remera oversize de algodón pesado con wordmark original StreetLine y línea de acento lima. Edición cápsula Originals Drop 01."
+  },
+  {
+    "id": "sl-001-buzo",
+    "slug": "buzo-streetline-sl-monogram",
+    "name": "Buzo StreetLine SL Monogram",
+    "brand": "StreetLine",
+    "design": "Originals Drop 01",
+    "designId": "sl001",
+    "category": "Buzos",
+    "price": 2290,
+    "currency": "UYU",
+    "colors": [
+      {
+        "name": "Negro",
+        "hex": "#1C1C1F",
+        "image": "img/products/sl-001-buzo/negro.webp",
+        "thumb": "img/products/sl-001-buzo/negro-thumb.webp",
+        "sheet": "img/designs/sl001-negro-sheet.webp",
+        "print": null
+      }
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "images": [
+      "img/editorial/sl-001-buzo.webp",
+      "img/products/sl-001-buzo/negro.webp",
+      "img/designs/sl001-negro-sheet.webp"
+    ],
+    "thumb": "img/products/sl-001-buzo/negro-thumb.webp",
+    "editorialImage": "img/editorial/sl-001-buzo.webp",
+    "editorialThumb": "img/editorial/sl-001-buzo-thumb.webp",
+    "tags": [
+      "destacado",
+      "nuevo"
+    ],
+    "page": 0,
+    "description": "Buzo crewneck de frisa pesada en negro carbón con monograma geométrico SL y tipografía StreetLine al pecho."
+  },
+  {
+    "id": "sl-001-hoodie",
+    "slug": "hoodie-streetline-originals",
+    "name": "Hoodie StreetLine Originals",
+    "brand": "StreetLine",
+    "design": "Originals Drop 01",
+    "designId": "sl001",
+    "category": "Hoodies",
+    "price": 2690,
+    "currency": "UYU",
+    "colors": [
+      {
+        "name": "Negro",
+        "hex": "#111111",
+        "image": "img/products/sl-001-hoodie/negro.webp",
+        "thumb": "img/products/sl-001-hoodie/negro-thumb.webp",
+        "sheet": "img/designs/sl001-negro-sheet.webp",
+        "print": null
+      }
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "images": [
+      "img/editorial/sl-001-hoodie.webp",
+      "img/products/sl-001-hoodie/negro.webp",
+      "img/designs/sl001-negro-sheet.webp"
+    ],
+    "thumb": "img/products/sl-001-hoodie/negro-thumb.webp",
+    "editorialImage": "img/editorial/sl-001-hoodie.webp",
+    "editorialThumb": "img/editorial/sl-001-hoodie-thumb.webp",
+    "tags": [
+      "destacado",
+      "nuevo"
+    ],
+    "page": 0,
+    "description": "Hoodie con capucha doble y bolsillo canguro en algodón frizado pesado con gráfica StreetLine en blanco y acento lima."
+  },
+  {
+    "id": "sl-001-campera",
+    "slug": "campera-streetline-sl-zip",
+    "name": "Campera StreetLine SL Zip",
+    "brand": "StreetLine",
+    "design": "Originals Drop 01",
+    "designId": "sl001",
+    "category": "Camperas",
+    "price": 2990,
+    "currency": "UYU",
+    "colors": [
+      {
+        "name": "Negro",
+        "hex": "#111111",
+        "image": "img/products/sl-001-campera/negro.webp",
+        "thumb": "img/products/sl-001-campera/negro-thumb.webp",
+        "sheet": "img/designs/sl001-negro-sheet.webp",
+        "print": null
+      }
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "images": [
+      "img/products/sl-001-campera/negro.webp",
+      "img/designs/sl001-negro-sheet.webp"
+    ],
+    "thumb": "img/products/sl-001-campera/negro-thumb.webp",
+    "tags": [
+      "destacado",
+      "nuevo"
+    ],
+    "page": 0,
+    "description": "Campera urbana con cierre metálico completo, cuello alto estructurado e insignia geométrica SL con borde lima."
+  },
+  {
+    "id": "sl-001-jogger",
+    "slug": "jogger-streetline-vertical",
+    "name": "Jogger StreetLine Vertical",
+    "brand": "StreetLine",
+    "design": "Originals Drop 01",
+    "designId": "sl001",
+    "category": "Joggers",
+    "price": 2190,
+    "currency": "UYU",
+    "colors": [
+      {
+        "name": "Negro",
+        "hex": "#111111",
+        "image": "img/products/sl-001-jogger/negro.webp",
+        "thumb": "img/products/sl-001-jogger/negro-thumb.webp",
+        "sheet": "img/designs/sl001-negro-sheet.webp",
+        "print": null
+      }
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "images": [
+      "img/products/sl-001-jogger/negro.webp",
+      "img/designs/sl001-negro-sheet.webp"
+    ],
+    "thumb": "img/products/sl-001-jogger/negro-thumb.webp",
+    "tags": [
+      "destacado",
+      "nuevo"
+    ],
+    "page": 0,
+    "description": "Pantalón jogger urbano de frisa pesada con puños elastizados, estampa vertical StreetLine y detalles en verde lima."
+  },
+  {
+    "id": "sl-001-short",
+    "slug": "short-streetline-sl-monogram",
+    "name": "Short StreetLine SL Monogram",
+    "brand": "StreetLine",
+    "design": "Originals Drop 01",
+    "designId": "sl001",
+    "category": "Shorts",
+    "price": 1490,
+    "currency": "UYU",
+    "colors": [
+      {
+        "name": "Negro",
+        "hex": "#111111",
+        "image": "img/products/sl-001-short/negro.webp",
+        "thumb": "img/products/sl-001-short/negro-thumb.webp",
+        "sheet": "img/designs/sl001-negro-sheet.webp",
+        "print": null
+      }
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "images": [
+      "img/products/sl-001-short/negro.webp",
+      "img/designs/sl001-negro-sheet.webp"
+    ],
+    "thumb": "img/products/sl-001-short/negro-thumb.webp",
+    "tags": [
+      "destacado",
+      "nuevo"
+    ],
+    "page": 0,
+    "description": "Short urbano relajado de algodón rústico con cintura regulable y monograma SL estampado en el ruedo."
+  },
+  {
     "id": "sf-d001-remera",
     "slug": "remera-tommy-hilfiger-flag-signature",
     "name": "Remera Tommy Hilfiger Flag Signature",

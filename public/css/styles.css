@@ -2501,8 +2501,11 @@ code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
   object-position: top center;
 }
 .card-media.has-editorial .card-img.secondary {
-  background: #ffffff;
-  object-fit: contain;
+  background: #141418;
+  object-fit: cover;
+}
+.brand-tile-img img {
+  object-position: top center;
 }
 
 /* Ficha producto: links de talle y botón Probador IA */
