@@ -1,0 +1,6 @@
+tools/pylib/
+tools/_extract/
+tools/_3d_build/
+data/
+__pycache__/
+*.pyc

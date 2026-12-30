@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es-UY">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreetFlow — Indumentaria Urbana &amp; 3D</title>
+  <meta name="description" content="Tienda local de ropa urbana StreetFlow. Explorá el catálogo por marca, color y talle, mirá prendas en 3D y comprá fácil." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230B0B0C'/%3E%3Crect x='6' y='6' width='52' height='52' rx='6' fill='none' stroke='%23C6FF00' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Impact,Arial Black,sans-serif' font-size='30' fill='%23C6FF00'%3ESF%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./fonts/fonts.css" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.min.js",
+      "three/addons/": "./vendor/three/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- Navbar fija -->
+  <header class="navbar" id="navbar">
+    <div class="nav-inner">
+      <a href="#/" class="nav-logo" id="nav-logo-link" aria-label="Inicio StreetFlow">
+        <span class="brand-wordmark"><span>STREETFLOW</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navegación principal">
+        <a href="#/" data-nav="home">Inicio</a>
+        <a href="#/catalogo" data-nav="catalog">Catálogo</a>
+        <a href="#/marcas" data-nav="brands">Marcas</a>
+      </nav>
+
+      <form class="nav-search" id="nav-search-form" role="search">
+        <input
+          type="search"
+          id="nav-search-input"
+          placeholder="Buscar remera, marca, color..."
+          aria-label="Buscar productos"
+          autocomplete="off"
+        />
+        <button type="submit" aria-label="Buscar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </button>
+      </form>
+
+      <div class="nav-actions">
+        <button type="button" class="icon-btn nav-orders-btn" id="btn-my-orders" aria-label="Mis pedidos" title="Mis pedidos">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </button>
+        <button type="button" class="cart-btn" id="btn-open-cart" aria-label="Abrir carrito">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span class="cart-badge" id="cart-count">0</span>
+        </button>
+        <button type="button" class="icon-btn nav-menu-btn" id="btn-mobile-menu" aria-label="Menú" aria-expanded="false">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <a href="#/">Inicio</a>
+      <a href="#/catalogo">Catálogo completo</a>
+      <a href="#/marcas">Marcas</a>
+      <a href="#/carrito">Carrito</a>
+      <form id="mobile-search-form" class="mobile-search">
+        <input type="search" id="mobile-search-input" placeholder="Buscar prendas o marcas..." aria-label="Buscar productos" />
+        <button type="submit" class="btn btn-primary btn-sm">Ir</button>
+      </form>
+    </div>
+  </header>
+
+  <!-- Contenido dinámico SPA -->
+  <main id="app" tabindex="-1"></main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-inner footer-4">
+      <div class="footer-brand">
+        <div id="footer-logo-slot"><span class="brand-wordmark"><span>STREETFLOW</span></span></div>
+        <p id="footer-tagline">Ropa urbana, drops seleccionados y modelos 3D reales para elegir tu fit sin vueltas.</p>
+        <span class="demo-pill" id="footer-mode-pill">⚡ Modo tienda local demo · Pagos simulados</span>
+      </div>
+      <div class="footer-col">
+        <h4>Explorar</h4>
+        <a href="#/">Inicio</a>
+        <a href="#/catalogo">Todo el catálogo</a>
+        <a href="#/marcas">Por marca</a>
+        <a href="#/carrito">Mi carrito</a>
+      </div>
+      <div class="footer-col" id="footer-contact-col">
+        <h4>Contacto</h4>
+        <span>Montevideo, Uruguay</span>
+      </div>
+      <div class="footer-col" id="footer-info-col">
+        <h4>Info útil</h4>
+        <span>Envíos a todo Uruguay (DAC / cadetería)</span>
+        <span>3 cuotas sin interés</span>
+        <span>10% OFF transferencia</span>
+        <span>Abitab / Redpagos / OCA</span>
+        <a href="#/admin" class="footer-admin-link">⚙ Panel Admin</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span id="footer-copy">© 2026 StreetFlow Uruguay · Tienda local</span>
+      <span>Hecho con Three.js · Panel editable en #/admin</span>
+    </div>
+  </footer>
+
+  <!-- Cart Drawer -->
+  <div class="drawer-backdrop" id="cart-backdrop" hidden></div>
+  <aside class="drawer" id="cart-drawer" role="dialog" aria-modal="true" aria-label="Tu carrito" hidden>
+    <div class="drawer-header">
+      <h2>Tu carrito</h2>
+      <button type="button" class="icon-btn" id="btn-close-cart" aria-label="Cerrar carrito">✕</button>
+    </div>
+    <div class="drawer-body" id="cart-drawer-body"></div>
+  </aside>
+
+  <!-- Modal genérico (visor 3D, guía de talles, mis pedidos) -->
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <div class="modal" id="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h3 id="modal-title"></h3>
+        <button type="button" class="icon-btn" id="modal-close" aria-label="Cerrar ventana">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Contenedor de toasts -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

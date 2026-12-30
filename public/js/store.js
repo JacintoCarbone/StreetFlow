@@ -1,0 +1,213 @@
+// Estado global de StreetFlow: catálogo, carrito y pedidos locales
+import { STORE_CONFIG } from './config.js';
+
+const CART_KEY = 'sf_cart';
+const ORDERS_KEY = 'sf_orders';
+const COUPON_KEY = 'sf_coupon';
+
+const listeners = new Set();
+
+function emit() {
+  for (const fn of listeners) {
+    try { fn(state); } catch (e) { console.error(e); }
+  }
+}
+
+function loadJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveJson(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // ignorar errores de cuota
+  }
+}
+
+export const state = {
+  products: [],
+  productMap: new Map(),
+  loaded: false,
+  cart: loadJson(CART_KEY, []),
+  coupon: loadJson(COUPON_KEY, null),
+  orderIds: loadJson(ORDERS_KEY, []),
+};
+
+export function subscribe(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+export function normalizeText(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function mapProducts(list) {
+  return list.map((p) => ({
+    ...p,
+    _search: normalizeText([p.name, p.brand, p.design, p.category, p.description, ...(p.colors || []).map((c) => c.name)].join(' ')),
+  }));
+}
+
+export async function loadProducts(force = false) {
+  if (state.loaded && !force) return state.products;
+  try {
+    const res = await fetch('/api/products', { cache: 'no-store' });
+    const data = res.ok ? await res.json() : await (await fetch('./data/products.json')).json();
+    const list = Array.isArray(data) ? data : (data.products || []);
+    state.products = mapProducts(list);
+    state.productMap = new Map(state.products.map((p) => [p.id, p]));
+    state.loaded = true;
+    // Limpiar ítems huérfanos si el catálogo cambió
+    state.cart = state.cart.filter((it) => state.productMap.has(it.id));
+    saveJson(CART_KEY, state.cart);
+    emit();
+    return state.products;
+  } catch (e) {
+    console.error('Error cargando productos:', e);
+    state.products = [];
+    state.loaded = true;
+    emit();
+    return [];
+  }
+}
+
+export async function reloadProducts() {
+  return loadProducts(true);
+}
+
+export function getProduct(id) {
+  return state.productMap.get(id) || null;
+}
+
+export function cartCount() {
+  return state.cart.reduce((acc, it) => acc + (Number(it.qty) || 0), 0);
+}
+
+export function addToCart({ id, color, colorHex, size, qty = 1 }) {
+  const prod = getProduct(id);
+  if (!prod) return false;
+  const chosenSize = size || (prod.sizes?.[0] ?? 'Único');
+  const chosenColor = color || (prod.colors?.[0]?.name ?? 'Negro');
+  const chosenHex = colorHex || (prod.colors?.find((c) => c.name === chosenColor)?.hex ?? '#111111');
+  const addQty = Math.max(1, Math.min(10, Number(qty) || 1));
+
+  const existing = state.cart.find(
+    (it) => it.id === id && it.size === chosenSize && it.color === chosenColor
+  );
+  if (existing) {
+    existing.qty = Math.min(10, existing.qty + addQty);
+  } else {
+    state.cart.push({
+      id,
+      color: chosenColor,
+      colorHex: chosenHex,
+      size: chosenSize,
+      qty: addQty,
+    });
+  }
+  saveJson(CART_KEY, state.cart);
+  emit();
+  return true;
+}
+
+export function updateCartQty(index, qty) {
+  if (!state.cart[index]) return;
+  const n = Number(qty) || 0;
+  if (n <= 0) {
+    state.cart.splice(index, 1);
+  } else {
+    state.cart[index].qty = Math.min(10, n);
+  }
+  saveJson(CART_KEY, state.cart);
+  emit();
+}
+
+export function removeFromCart(index) {
+  if (!state.cart[index]) return;
+  state.cart.splice(index, 1);
+  saveJson(CART_KEY, state.cart);
+  emit();
+}
+
+export function clearCart() {
+  state.cart = [];
+  state.coupon = null;
+  saveJson(CART_KEY, state.cart);
+  saveJson(COUPON_KEY, null);
+  emit();
+}
+
+export function applyCoupon(code) {
+  const clean = String(code || '').trim().toUpperCase();
+  if (!clean) {
+    state.coupon = null;
+    saveJson(COUPON_KEY, null);
+    emit();
+    return { ok: true, cleared: true };
+  }
+  const info = STORE_CONFIG.coupons[clean];
+  if (!info) {
+    const hint = Object.keys(STORE_CONFIG.coupons || {})[0];
+    return { ok: false, error: hint ? `Cupón inválido. Probá con ${hint}.` : 'Cupón inválido o inactivo.' };
+  }
+  state.coupon = clean;
+  saveJson(COUPON_KEY, clean);
+  emit();
+  return { ok: true, code: clean, info };
+}
+
+export function getCartDetailed() {
+  const items = [];
+  let subtotal = 0;
+  for (let i = 0; i < state.cart.length; i++) {
+    const raw = state.cart[i];
+    const prod = getProduct(raw.id);
+    if (!prod) continue;
+    const lineTotal = (Number(prod.price) || 0) * (Number(raw.qty) || 1);
+    subtotal += lineTotal;
+    items.push({
+      index: i,
+      ...raw,
+      product: prod,
+      unitPrice: Number(prod.price) || 0,
+      lineTotal,
+    });
+  }
+  const couponInfo = state.coupon ? STORE_CONFIG.coupons[state.coupon] : null;
+  const couponDiscount = couponInfo ? Math.round((subtotal * couponInfo.value) / 100) : 0;
+  const freeShippingRemaining = Math.max(0, STORE_CONFIG.freeShippingFrom - subtotal);
+  const freeShippingProgress = Math.min(100, Math.round((subtotal / Math.max(1, STORE_CONFIG.freeShippingFrom)) * 100));
+  return {
+    items,
+    subtotal,
+    coupon: state.coupon,
+    couponInfo,
+    couponDiscount,
+    freeShippingRemaining,
+    freeShippingProgress,
+    shippingIfDelivery: subtotal >= STORE_CONFIG.freeShippingFrom ? 0 : STORE_CONFIG.shippingCost,
+  };
+}
+
+export function saveOrderId(id) {
+  if (!id) return;
+  const next = [id, ...state.orderIds.filter((x) => x !== id)].slice(0, 20);
+  state.orderIds = next;
+  saveJson(ORDERS_KEY, next);
+  emit();
+}
+
+export function getOrderIds() {
+  return [...state.orderIds];
+}
