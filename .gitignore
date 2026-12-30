@@ -4,3 +4,9 @@ tools/_3d_build/
 /data/
 __pycache__/
 *.pyc
+
+# Credenciales y entornos locales (nunca versionar)
+.env
+.env.local
+.env.*.local
+tools/higgsfield/.venv/
