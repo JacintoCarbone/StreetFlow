@@ -1,0 +1,942 @@
+[
+  {
+    "page": 1,
+    "brand": "Tommy Hilfiger",
+    "design": "Flag Signature"
+  },
+  {
+    "page": 2,
+    "brand": "Tommy Hilfiger",
+    "design": "Flag Signature"
+  },
+  {
+    "page": 3,
+    "brand": "Tommy Hilfiger",
+    "design": "NYC 1985"
+  },
+  {
+    "page": 4,
+    "brand": "Tommy Hilfiger",
+    "design": "NYC 1985"
+  },
+  {
+    "page": 5,
+    "brand": "Tommy Hilfiger",
+    "design": "NYC 1985 Tonal"
+  },
+  {
+    "page": 6,
+    "brand": "Tommy Hilfiger",
+    "design": "NYC 1985 Tonal"
+  },
+  {
+    "page": 7,
+    "brand": "Tommy Hilfiger",
+    "design": "Est 1985"
+  },
+  {
+    "page": 8,
+    "brand": "Tommy Hilfiger",
+    "design": "Est 1985"
+  },
+  {
+    "page": 9,
+    "brand": "Tommy Hilfiger",
+    "design": "Est 1985 Tonal"
+  },
+  {
+    "page": 10,
+    "brand": "Tommy Hilfiger",
+    "design": "Est 1985 Tonal"
+  },
+  {
+    "page": 11,
+    "brand": "Tommy Hilfiger",
+    "design": "Classic Flag"
+  },
+  {
+    "page": 12,
+    "brand": "Tommy Hilfiger",
+    "design": "Classic Flag"
+  },
+  {
+    "page": 13,
+    "brand": "Tommy Hilfiger",
+    "design": "Classic Flag Tonal"
+  },
+  {
+    "page": 14,
+    "brand": "Tommy Hilfiger",
+    "design": "Classic Flag Tonal"
+  },
+  {
+    "page": 15,
+    "brand": "Lacoste",
+    "design": "Croc Outline White"
+  },
+  {
+    "page": 16,
+    "brand": "Lacoste",
+    "design": "Croc Outline White"
+  },
+  {
+    "page": 17,
+    "brand": "Lacoste",
+    "design": "Croc Outline Navy"
+  },
+  {
+    "page": 18,
+    "brand": "Lacoste",
+    "design": "Croc Outline Navy"
+  },
+  {
+    "page": 19,
+    "brand": "Lacoste",
+    "design": "Croc Outline Green"
+  },
+  {
+    "page": 20,
+    "brand": "Lacoste",
+    "design": "Croc Outline Green"
+  },
+  {
+    "page": 21,
+    "brand": "Lacoste",
+    "design": "Croc Filled Green"
+  },
+  {
+    "page": 22,
+    "brand": "Lacoste",
+    "design": "Croc Filled Green"
+  },
+  {
+    "page": 23,
+    "brand": "Lacoste",
+    "design": "Croc Filled Tonal"
+  },
+  {
+    "page": 24,
+    "brand": "Lacoste",
+    "design": "Croc Filled Tonal"
+  },
+  {
+    "page": 25,
+    "brand": "Lacoste",
+    "design": "Roland Garros Club"
+  },
+  {
+    "page": 26,
+    "brand": "Lacoste",
+    "design": "Roland Garros Club"
+  },
+  {
+    "page": 27,
+    "brand": "Lacoste",
+    "design": "Roland Garros Tonal"
+  },
+  {
+    "page": 28,
+    "brand": "Lacoste",
+    "design": "Roland Garros Tonal"
+  },
+  {
+    "page": 29,
+    "brand": "Lacoste",
+    "design": "Croc Arch"
+  },
+  {
+    "page": 30,
+    "brand": "Lacoste",
+    "design": "Croc Arch"
+  },
+  {
+    "page": 31,
+    "brand": "Lacoste",
+    "design": "Croc Arch Tonal"
+  },
+  {
+    "page": 32,
+    "brand": "Lacoste",
+    "design": "Croc Arch Tonal"
+  },
+  {
+    "page": 33,
+    "brand": "Lacoste",
+    "design": "Croc Bold"
+  },
+  {
+    "page": 34,
+    "brand": "Lacoste",
+    "design": "Croc Bold"
+  },
+  {
+    "page": 35,
+    "brand": "Lacoste",
+    "design": "Croc Bold Tonal"
+  },
+  {
+    "page": 36,
+    "brand": "Lacoste",
+    "design": "Croc Bold Tonal"
+  },
+  {
+    "page": 37,
+    "brand": "Lacoste",
+    "design": "Framed Box"
+  },
+  {
+    "page": 38,
+    "brand": "Lacoste",
+    "design": "Framed Box"
+  },
+  {
+    "page": 39,
+    "brand": "Lacoste",
+    "design": "Framed Box Tonal"
+  },
+  {
+    "page": 40,
+    "brand": "Lacoste",
+    "design": "Framed Box Tonal"
+  },
+  {
+    "page": 41,
+    "brand": "Lacoste",
+    "design": "Geometric Dots"
+  },
+  {
+    "page": 42,
+    "brand": "Lacoste",
+    "design": "Geometric Dots"
+  },
+  {
+    "page": 43,
+    "brand": "Lacoste",
+    "design": "Geometric Dots Tonal"
+  },
+  {
+    "page": 44,
+    "brand": "Lacoste",
+    "design": "Geometric Dots Tonal"
+  },
+  {
+    "page": 45,
+    "brand": "Lacoste",
+    "design": "Minimal Wordmark"
+  },
+  {
+    "page": 46,
+    "brand": "Lacoste",
+    "design": "Minimal Wordmark"
+  },
+  {
+    "page": 47,
+    "brand": "Lacoste",
+    "design": "Minimal Wordmark Tonal"
+  },
+  {
+    "page": 48,
+    "brand": "Lacoste",
+    "design": "Minimal Wordmark Tonal"
+  },
+  {
+    "page": 49,
+    "brand": "Lacoste",
+    "design": "Origami Croc"
+  },
+  {
+    "page": 50,
+    "brand": "Lacoste",
+    "design": "Origami Croc"
+  },
+  {
+    "page": 51,
+    "brand": "Lacoste",
+    "design": "Origami Croc Tonal"
+  },
+  {
+    "page": 52,
+    "brand": "Lacoste",
+    "design": "Origami Croc Tonal"
+  },
+  {
+    "page": 53,
+    "brand": "Lacoste",
+    "design": "Line Art Croc"
+  },
+  {
+    "page": 54,
+    "brand": "Lacoste",
+    "design": "Line Art Croc"
+  },
+  {
+    "page": 55,
+    "brand": "Lacoste",
+    "design": "Line Art Croc Tonal"
+  },
+  {
+    "page": 56,
+    "brand": "Lacoste",
+    "design": "Line Art Croc Tonal"
+  },
+  {
+    "page": 57,
+    "brand": "Calvin Klein",
+    "design": "CK Monogram Outline"
+  },
+  {
+    "page": 58,
+    "brand": "Calvin Klein",
+    "design": "CK Monogram Outline"
+  },
+  {
+    "page": 59,
+    "brand": "Calvin Klein",
+    "design": "CK Monogram Tonal"
+  },
+  {
+    "page": 60,
+    "brand": "Calvin Klein",
+    "design": "CK Monogram Tonal"
+  },
+  {
+    "page": 61,
+    "brand": "Calvin Klein",
+    "design": "Jeans Est 1968"
+  },
+  {
+    "page": 62,
+    "brand": "Calvin Klein",
+    "design": "Jeans Est 1968"
+  },
+  {
+    "page": 63,
+    "brand": "Calvin Klein",
+    "design": "Jeans Est 1968 Tonal"
+  },
+  {
+    "page": 64,
+    "brand": "Calvin Klein",
+    "design": "Jeans Est 1968 Tonal"
+  },
+  {
+    "page": 65,
+    "brand": "Calvin Klein",
+    "design": "Big K"
+  },
+  {
+    "page": 66,
+    "brand": "Calvin Klein",
+    "design": "Big K"
+  },
+  {
+    "page": 67,
+    "brand": "Calvin Klein",
+    "design": "Big K Tonal"
+  },
+  {
+    "page": 68,
+    "brand": "Calvin Klein",
+    "design": "Big K Tonal"
+  },
+  {
+    "page": 69,
+    "brand": "Calvin Klein",
+    "design": "New York Minimal"
+  },
+  {
+    "page": 70,
+    "brand": "Calvin Klein",
+    "design": "New York Minimal"
+  },
+  {
+    "page": 71,
+    "brand": "Calvin Klein",
+    "design": "New York Box"
+  },
+  {
+    "page": 72,
+    "brand": "Calvin Klein",
+    "design": "New York Box"
+  },
+  {
+    "page": 73,
+    "brand": "Calvin Klein",
+    "design": "Classic CK"
+  },
+  {
+    "page": 74,
+    "brand": "Calvin Klein",
+    "design": "Classic CK"
+  },
+  {
+    "page": 75,
+    "brand": "Calvin Klein",
+    "design": "Classic CK Tonal"
+  },
+  {
+    "page": 76,
+    "brand": "Calvin Klein",
+    "design": "Classic CK Tonal"
+  },
+  {
+    "page": 77,
+    "brand": "EA7 Emporio Armani",
+    "design": "EA7 Classic"
+  },
+  {
+    "page": 78,
+    "brand": "EA7 Emporio Armani",
+    "design": "EA7 Classic"
+  },
+  {
+    "page": 79,
+    "brand": "EA7 Emporio Armani",
+    "design": "EA7 Classic Tonal"
+  },
+  {
+    "page": 80,
+    "brand": "EA7 Emporio Armani",
+    "design": "EA7 Classic Tonal"
+  },
+  {
+    "page": 81,
+    "brand": "Armani Exchange",
+    "design": "AX Grid Box"
+  },
+  {
+    "page": 82,
+    "brand": "Armani Exchange",
+    "design": "AX Grid Box"
+  },
+  {
+    "page": 83,
+    "brand": "Armani Exchange",
+    "design": "AX Grid Box Tonal"
+  },
+  {
+    "page": 84,
+    "brand": "Armani Exchange",
+    "design": "AX Grid Box Tonal"
+  },
+  {
+    "page": 85,
+    "brand": "Armani Exchange",
+    "design": "AX Split Logo"
+  },
+  {
+    "page": 86,
+    "brand": "Armani Exchange",
+    "design": "AX Split Logo"
+  },
+  {
+    "page": 87,
+    "brand": "Armani Exchange",
+    "design": "AX Split Logo Tonal"
+  },
+  {
+    "page": 88,
+    "brand": "Armani Exchange",
+    "design": "AX Split Logo Tonal"
+  },
+  {
+    "page": 89,
+    "brand": "Jordan",
+    "design": "Jumpman Arch"
+  },
+  {
+    "page": 90,
+    "brand": "Jordan",
+    "design": "Jumpman Arch"
+  },
+  {
+    "page": 91,
+    "brand": "Jordan",
+    "design": "Jumpman Arch Tonal"
+  },
+  {
+    "page": 92,
+    "brand": "Jordan",
+    "design": "Jumpman Arch Tonal"
+  },
+  {
+    "page": 93,
+    "brand": "Jordan",
+    "design": "Red Jumpman"
+  },
+  {
+    "page": 94,
+    "brand": "Jordan",
+    "design": "Red Jumpman"
+  },
+  {
+    "page": 95,
+    "brand": "Jordan",
+    "design": "Red Jumpman Tonal"
+  },
+  {
+    "page": 96,
+    "brand": "Jordan",
+    "design": "Red Jumpman Tonal"
+  },
+  {
+    "page": 97,
+    "brand": "Jordan",
+    "design": "Flight Triangle"
+  },
+  {
+    "page": 98,
+    "brand": "Jordan",
+    "design": "Flight Triangle"
+  },
+  {
+    "page": 99,
+    "brand": "Jordan",
+    "design": "Flight Triangle Tonal"
+  },
+  {
+    "page": 100,
+    "brand": "Jordan",
+    "design": "Flight Triangle Tonal"
+  },
+  {
+    "page": 101,
+    "brand": "Jordan",
+    "design": "Flight Classic"
+  },
+  {
+    "page": 102,
+    "brand": "Jordan",
+    "design": "Flight Classic"
+  },
+  {
+    "page": 103,
+    "brand": "Jordan",
+    "design": "Flight Red Jumpman"
+  },
+  {
+    "page": 104,
+    "brand": "Jordan",
+    "design": "Flight Red Jumpman"
+  },
+  {
+    "page": 105,
+    "brand": "Jordan",
+    "design": "Flight White Jumpman"
+  },
+  {
+    "page": 106,
+    "brand": "Jordan",
+    "design": "Flight White Jumpman"
+  },
+  {
+    "page": 107,
+    "brand": "Jordan",
+    "design": "Nike Air Wings"
+  },
+  {
+    "page": 108,
+    "brand": "Jordan",
+    "design": "Nike Air Wings"
+  },
+  {
+    "page": 109,
+    "brand": "Jordan",
+    "design": "Nike Air Wings Red"
+  },
+  {
+    "page": 110,
+    "brand": "Jordan",
+    "design": "Nike Air Wings Red"
+  },
+  {
+    "page": 111,
+    "brand": "Jordan",
+    "design": "Varsity Outline"
+  },
+  {
+    "page": 112,
+    "brand": "Jordan",
+    "design": "Varsity Outline"
+  },
+  {
+    "page": 113,
+    "brand": "Jordan",
+    "design": "Varsity Outline Tonal"
+  },
+  {
+    "page": 114,
+    "brand": "Jordan",
+    "design": "Varsity Outline Tonal"
+  },
+  {
+    "page": 115,
+    "brand": "Jordan",
+    "design": "Flight Script"
+  },
+  {
+    "page": 116,
+    "brand": "Jordan",
+    "design": "Flight Script"
+  },
+  {
+    "page": 117,
+    "brand": "Jordan",
+    "design": "Flight Script Tonal"
+  },
+  {
+    "page": 118,
+    "brand": "Jordan",
+    "design": "Flight Script Tonal"
+  },
+  {
+    "page": 119,
+    "brand": "Jordan",
+    "design": "Purple Air Jumpman"
+  },
+  {
+    "page": 120,
+    "brand": "Jordan",
+    "design": "Purple Air Jumpman"
+  },
+  {
+    "page": 121,
+    "brand": "Jordan",
+    "design": "Purple Air Jumpman Alt"
+  },
+  {
+    "page": 122,
+    "brand": "Jordan",
+    "design": "Purple Air Jumpman Alt"
+  },
+  {
+    "page": 123,
+    "brand": "Nike",
+    "design": "Air Max Swoosh"
+  },
+  {
+    "page": 124,
+    "brand": "Nike",
+    "design": "Air Max Swoosh"
+  },
+  {
+    "page": 125,
+    "brand": "Nike",
+    "design": "Air Max Swoosh Tonal"
+  },
+  {
+    "page": 126,
+    "brand": "Nike",
+    "design": "Air Max Swoosh Tonal"
+  },
+  {
+    "page": 127,
+    "brand": "Nike",
+    "design": "MAX Bold"
+  },
+  {
+    "page": 128,
+    "brand": "Nike",
+    "design": "MAX Bold"
+  },
+  {
+    "page": 129,
+    "brand": "Nike",
+    "design": "MAX Bold Tonal"
+  },
+  {
+    "page": 130,
+    "brand": "Nike",
+    "design": "MAX Bold Tonal"
+  },
+  {
+    "page": 131,
+    "brand": "Nike",
+    "design": "Red Futura"
+  },
+  {
+    "page": 132,
+    "brand": "Nike",
+    "design": "Red Futura"
+  },
+  {
+    "page": 133,
+    "brand": "Nike",
+    "design": "Classic Futura Tonal"
+  },
+  {
+    "page": 134,
+    "brand": "Nike",
+    "design": "Classic Futura Tonal"
+  },
+  {
+    "page": 135,
+    "brand": "Nike",
+    "design": "Classic Futura"
+  },
+  {
+    "page": 136,
+    "brand": "Nike",
+    "design": "Classic Futura"
+  },
+  {
+    "page": 137,
+    "brand": "Nike",
+    "design": "Varsity Block"
+  },
+  {
+    "page": 138,
+    "brand": "Nike",
+    "design": "Varsity Block"
+  },
+  {
+    "page": 139,
+    "brand": "Nike",
+    "design": "Varsity Block Tonal"
+  },
+  {
+    "page": 140,
+    "brand": "Nike",
+    "design": "Varsity Block Tonal"
+  },
+  {
+    "page": 141,
+    "brand": "Nike",
+    "design": "Air Big Swoosh"
+  },
+  {
+    "page": 142,
+    "brand": "Nike",
+    "design": "Air Big Swoosh"
+  },
+  {
+    "page": 143,
+    "brand": "Nike",
+    "design": "Air Big Swoosh Tonal"
+  },
+  {
+    "page": 144,
+    "brand": "Nike",
+    "design": "Air Big Swoosh Tonal"
+  },
+  {
+    "page": 145,
+    "brand": "Nike",
+    "design": "Just Do It Vertical"
+  },
+  {
+    "page": 146,
+    "brand": "Nike",
+    "design": "Just Do It Vertical"
+  },
+  {
+    "page": 147,
+    "brand": "Nike",
+    "design": "Just Do It Vertical Tonal"
+  },
+  {
+    "page": 148,
+    "brand": "Nike",
+    "design": "Just Do It Vertical Tonal"
+  },
+  {
+    "page": 149,
+    "brand": "Nike",
+    "design": "Just Do It Swoosh"
+  },
+  {
+    "page": 150,
+    "brand": "Nike",
+    "design": "Just Do It Swoosh"
+  },
+  {
+    "page": 151,
+    "brand": "Nike",
+    "design": "Just Do It Swoosh Tonal"
+  },
+  {
+    "page": 152,
+    "brand": "Nike",
+    "design": "Just Do It Swoosh Tonal"
+  },
+  {
+    "page": 153,
+    "brand": "Nike",
+    "design": "Drip Red"
+  },
+  {
+    "page": 154,
+    "brand": "Nike",
+    "design": "Drip Red"
+  },
+  {
+    "page": 155,
+    "brand": "Nike",
+    "design": "Drip Red Alt"
+  },
+  {
+    "page": 156,
+    "brand": "Nike",
+    "design": "Drip Red Alt"
+  },
+  {
+    "page": 157,
+    "brand": "Nike",
+    "design": "Triple Swoosh"
+  },
+  {
+    "page": 158,
+    "brand": "Nike",
+    "design": "Triple Swoosh"
+  },
+  {
+    "page": 159,
+    "brand": "Nike",
+    "design": "Triple Swoosh Tonal"
+  },
+  {
+    "page": 160,
+    "brand": "Nike",
+    "design": "Triple Swoosh Tonal"
+  },
+  {
+    "page": 161,
+    "brand": "Nike",
+    "design": "Just Do It USA"
+  },
+  {
+    "page": 162,
+    "brand": "Nike",
+    "design": "Just Do It USA"
+  },
+  {
+    "page": 163,
+    "brand": "Nike",
+    "design": "Just Do It USA Tonal"
+  },
+  {
+    "page": 164,
+    "brand": "Nike",
+    "design": "Just Do It USA Tonal"
+  },
+  {
+    "page": 165,
+    "brand": "Nike",
+    "design": "Just Do It Orange"
+  },
+  {
+    "page": 166,
+    "brand": "Nike",
+    "design": "Just Do It Orange"
+  },
+  {
+    "page": 167,
+    "brand": "Nike",
+    "design": "Just Do It Orange Tonal"
+  },
+  {
+    "page": 168,
+    "brand": "Nike",
+    "design": "Just Do It Orange Tonal"
+  },
+  {
+    "page": 169,
+    "brand": "Nike",
+    "design": "Sportswear Company"
+  },
+  {
+    "page": 170,
+    "brand": "Nike",
+    "design": "Sportswear Company"
+  },
+  {
+    "page": 171,
+    "brand": "Nike",
+    "design": "Sportswear Company Tonal"
+  },
+  {
+    "page": 172,
+    "brand": "Nike",
+    "design": "Sportswear Company Tonal"
+  },
+  {
+    "page": 173,
+    "brand": "Nike",
+    "design": "Air Classic"
+  },
+  {
+    "page": 174,
+    "brand": "Nike",
+    "design": "Air Classic"
+  },
+  {
+    "page": 175,
+    "brand": "Nike",
+    "design": "Air Classic Tonal"
+  },
+  {
+    "page": 176,
+    "brand": "Nike",
+    "design": "Air Classic Tonal"
+  },
+  {
+    "page": 177,
+    "brand": "Guess",
+    "design": "Monogram Box Dark"
+  },
+  {
+    "page": 178,
+    "brand": "Guess",
+    "design": "Monogram Box Dark"
+  },
+  {
+    "page": 179,
+    "brand": "Guess",
+    "design": "Monogram Box Light"
+  },
+  {
+    "page": 180,
+    "brand": "Guess",
+    "design": "Monogram Box Light"
+  },
+  {
+    "page": 181,
+    "brand": "Guess",
+    "design": "Los Angeles Box"
+  },
+  {
+    "page": 182,
+    "brand": "Guess",
+    "design": "Los Angeles Box"
+  },
+  {
+    "page": 183,
+    "brand": "Guess",
+    "design": "Los Angeles Box Tonal"
+  },
+  {
+    "page": 184,
+    "brand": "Guess",
+    "design": "Los Angeles Box Tonal"
+  },
+  {
+    "page": 185,
+    "brand": "Guess",
+    "design": "Los Angeles Minimal"
+  },
+  {
+    "page": 186,
+    "brand": "Guess",
+    "design": "Los Angeles Minimal"
+  },
+  {
+    "page": 187,
+    "brand": "Guess",
+    "design": "Los Angeles Minimal Tonal"
+  },
+  {
+    "page": 188,
+    "brand": "Guess",
+    "design": "Los Angeles Minimal Tonal"
+  }
+]
