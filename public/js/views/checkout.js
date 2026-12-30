@@ -304,10 +304,10 @@ export function renderCheckout(app) {
 
           ${formState.payment.metodo === 'mercadopago' ? `
             <div class="info-box mp-box">
-              <h4>Mercado Pago Uruguay ${mpCfg.configured ? (mpCfg.mode === 'production' ? '· Cobro Real' : '· Modo Pruebas (Sandbox)') : '· Modo Demo'}</h4>
+              <h4>Mercado Pago Uruguay ${mpCfg.configured ? (mpCfg.mode === 'production' ? '· Cobro Real' : '· Modo Pruebas') : '· Modo Demo'}</h4>
               ${mpCfg.configured
                 ? `<p>Al confirmar tu compra te vamos a redirigir de forma segura a <strong>Mercado Pago</strong> para abonar con débito, crédito (Visa, Master, OCA, Creditel, Líder), cuotas, dinero en cuenta, Abitab o Redpagos.</p>`
-                : `<p>Todavía no cargaste tu Access Token de Mercado Pago, por eso funciona en modo demo. Podés activarlo cuando quieras desde el <a href="#/admin" class="link-btn">Panel Admin → Mercado Pago</a>.</p>`}
+                : `<p>Entorno de demostración activo: el pago con Mercado Pago se simula localmente sin realizar cargos reales.</p>`}
             </div>` : ''}
 
           ${formState.payment.metodo === 'transferencia' ? `
@@ -381,7 +381,7 @@ export function renderCheckout(app) {
             ? `<strong>Pago seguro:</strong> Mercado Pago Uruguay activo para cobros reales.`
             : mpCfg.configured
               ? `<strong>Mercado Pago Sandbox:</strong> entorno de pruebas activo (no se cobra dinero real).`
-              : `<strong>Modo demo:</strong> no se cobra dinero real. Activá cobros reales desde <a href="#/admin" class="link-btn">Panel Admin → Mercado Pago</a>.`}
+              : `<strong>Modo demo:</strong> entorno de pruebas activo (no se cobra dinero real).`}
         </div>
 
         <div class="stepper" aria-label="Pasos del checkout">

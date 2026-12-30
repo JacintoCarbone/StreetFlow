@@ -1,5 +1,4 @@
 // Configuración dinámica de la tienda (Uruguay - $U / UYU)
-// Todo se edita en vivo desde el Panel de Administración (#/admin).
 export let STORE_NAME = 'STREETFLOW';
 export const STORE_TAGLINE = 'Drop urbano · Uruguay';
 export const PAYMENT_PROVIDER = 'simulado';
@@ -237,8 +236,10 @@ export function applySiteSettings() {
     }
     if (c.email) lines.push(`<a href="mailto:${escapeAttr(c.email)}">${escapeAttr(c.email)}</a>`);
     if (c.instagram) {
-      const handle = String(c.instagram).replace(/^@/, '').trim();
-      lines.push(`<a href="https://instagram.com/${escapeAttr(handle)}" target="_blank" rel="noopener">IG: ${escapeAttr(c.instagram)}</a>`);
+      const handle = String(c.instagram).replace(/^@/, '').replace(/[^A-Za-z0-9._-]/g, '').trim();
+      if (handle) {
+        lines.push(`<a href="https://instagram.com/${escapeAttr(handle)}" target="_blank" rel="noopener">IG: ${escapeAttr(c.instagram)}</a>`);
+      }
     }
     if (c.address) lines.push(`<span class="xs">${escapeAttr(c.address)}</span>`);
     if (c.hours) lines.push(`<span class="xs">${escapeAttr(c.hours)}</span>`);
@@ -254,7 +255,6 @@ export function applySiteSettings() {
       <span>Envío gratis desde ${formatPrice(com.freeShippingFrom ?? 4500)}</span>
       ${com.transferDiscountPct > 0 ? `<span>${com.transferDiscountPct}% OFF transferencia</span>` : ''}
       ${firstCoupon ? `<span>Cupón: <strong>${escapeAttr(firstCoupon.code)}</strong> (−${firstCoupon.percent}%)</span>` : ''}
-      <a href="#/admin" class="footer-admin-link">Panel Admin</a>
     `;
   }
 

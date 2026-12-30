@@ -604,8 +604,8 @@ export function openTryOnModal(product, selectedColor = null) {
 
             ${!isConfigured ? `
               <div class="info-box tryon-setup-note">
-                <strong>Activación pendiente (para el dueño):</strong>
-                <p class="xs muted" style="margin:4px 0 0">Cargá tu API Key de FASHN AI o fal.ai en <a href="#/admin" class="link-btn" id="tryon-go-admin">Panel Admin → Probador IA</a> para generar pruebas reales con fotos de clientes.</p>
+                <strong>Servicio en mantenimiento:</strong>
+                <p class="xs muted" style="margin:4px 0 0">El probador virtual con IA no está disponible temporalmente. Podés usar el asistente de talle para elegir tu fit ideal.</p>
               </div>` : ''}
 
             <button type="button" class="btn btn-primary btn-block btn-lg" id="tryon-run-btn" disabled>
@@ -641,8 +641,6 @@ export function openTryOnModal(product, selectedColor = null) {
       const actions = el.querySelector('#tryon-result-actions');
       const downloadBtn = el.querySelector('#tryon-download-btn');
       const noteEl = el.querySelector('#tryon-status-note');
-
-      el.querySelector('#tryon-go-admin')?.addEventListener('click', closeModal);
 
       fileInp.addEventListener('change', async () => {
         const f = fileInp.files?.[0];
@@ -685,20 +683,20 @@ export function openTryOnModal(product, selectedColor = null) {
             }),
           });
           const data = await res.json().catch(() => ({}));
-          if (!res.ok || !data.ok || !data.resultUrl) {
+          const rawUrl = String(data.resultUrl || '');
+          const isSafeUrl = rawUrl.startsWith('https://') || rawUrl.startsWith('data:image/');
+          if (!res.ok || !data.ok || !isSafeUrl) {
             const msg = data.error || 'No se pudo generar la prueba virtual.';
             stage.innerHTML = `
               <div class="tryon-placeholder">
                 ${icon('alert', 32)}
                 <p>${esc(msg)}</p>
-                ${data.notConfigured ? `<a href="#/admin" class="btn btn-outline btn-sm" id="tryon-err-admin">Configurar en Panel Admin</a>` : ''}
               </div>`;
-            stage.querySelector('#tryon-err-admin')?.addEventListener('click', closeModal);
             toast(msg, 'error');
             return;
           }
-          stage.innerHTML = `<img class="tryon-result-img" src="${esc(data.resultUrl)}" alt="Resultado prueba virtual" />`;
-          downloadBtn.href = data.resultUrl;
+          stage.innerHTML = `<img class="tryon-result-img" src="${esc(rawUrl)}" alt="Resultado prueba virtual" />`;
+          downloadBtn.href = rawUrl;
           actions.hidden = false;
           if (typeof data.remaining === 'number') {
             noteEl.textContent = `Prueba lista. Te quedan ${data.remaining} prueba${data.remaining === 1 ? '' : 's'} disponible${data.remaining === 1 ? '' : 's'} esta hora.`;

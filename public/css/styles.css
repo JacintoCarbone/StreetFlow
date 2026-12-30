@@ -1805,12 +1805,6 @@ code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
 }
 .nav-logo-img { height: 34px; width: auto; max-width: 190px; object-fit: contain; }
 .footer-inner.footer-4 { grid-template-columns: 1.4fr 0.8fr 1.1fr 1fr; }
-.footer-admin-link {
-  margin-top: 6px;
-  color: var(--accent) !important;
-  font-weight: 700;
-  font-size: 0.86rem;
-}
 
 .wa-fab {
   position: fixed;

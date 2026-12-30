@@ -13,6 +13,7 @@ import gzip
 import hashlib
 import hmac
 import html
+import io
 import json
 import mimetypes
 import os
@@ -21,6 +22,7 @@ import re
 import secrets
 import sqlite3
 import string
+import struct
 import sys
 import threading
 import time
@@ -30,6 +32,12 @@ from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
+
+try:
+    from PIL import Image as PILImage, ImageOps as PILImageOps
+except Exception:
+    PILImage = None
+    PILImageOps = None
 
 from mp_client import mp_create_preference, mp_get_payment, mp_get_user, verify_mp_webhook_signature
 from tryon_client import file_to_data_url, tryon_run, tryon_test_connection
@@ -47,27 +55,22 @@ SETTINGS_FILE = DATA_DIR / "settings.json"
 SECRETS_FILE = DATA_DIR / "secrets.json"
 
 STATE_LOCK = threading.Lock()
-SESSION_TTL_SECONDS = 24 * 3600
+SESSION_TTL_SECONDS = 12 * 3600
 LOGIN_MAX_FAILS = 5
-LOGIN_WINDOW_SECONDS = 300
+LOGIN_WINDOW_SECONDS = 600
 LOGIN_FAILS: dict[str, list[float]] = {}
 TRYON_HITS: dict[str, list[float]] = {}
 TRYON_WINDOW_SECONDS = 3600
+CHECKOUT_HITS: dict[str, list[float]] = {}
+CHECKOUT_MAX_PER_WINDOW = 15
+CHECKOUT_WINDOW_SECONDS = 600
+
+TRUST_PROXY = os.environ.get("TRUST_PROXY", "").strip() == "1"
+# Hash SHA-256 del correo autorizado del dueño (nunca en texto plano en el código fuente)
+DEFAULT_ADMIN_EMAIL_HASH = "e076b83a270c3259574df59d8e14e3ef4fb7f6e1889fe3d0b581ead538db822b"
+ADMIN_MIN_PASSWORD_LEN = 8
 
 ALLOWED_ORDER_STATES = {"pendiente", "aprobado", "enviado", "entregado", "cancelado", "rechazado"}
-
-CATEGORY_TO_MODEL3D = {
-    "Remeras": "tshirt",
-    "Buzos": "crewneck",
-    "Hoodies": "hoodie",
-    "Camperas": "ziphoodie",
-    "Joggers": "jogger",
-    "Shorts": "shorts",
-    "Gorras": "cap",
-    "Zapatillas": "sneaker",
-    "Accesorios": "bag",
-    "Pantalones": "pants",
-}
 
 DEFAULT_SETTINGS = {
     "store": {
@@ -145,11 +148,22 @@ mimetypes.add_type("image/svg+xml", ".svg")
 
 # --------------------------- Helpers de archivos ---------------------------
 
-def _atomic_write_json(path: Path, data):
+def _chmod_private(path: Path):
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+def _atomic_write_json(path: Path, data, private: bool = False):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    if private:
+        _chmod_private(tmp)
     os.replace(tmp, path)
+    if private:
+        _chmod_private(path)
 
 
 def _deep_merge(base: dict, override: dict) -> dict:
@@ -196,7 +210,7 @@ def load_secrets() -> dict:
 
 
 def save_secrets(data: dict):
-    _atomic_write_json(SECRETS_FILE, data)
+    _atomic_write_json(SECRETS_FILE, data, private=True)
 
 
 def get_mp_token() -> str:
@@ -265,10 +279,7 @@ def get_public_config() -> dict:
         "tryon": {
             "enabled": bool(tryon_cfg.get("enabled", True)),
             "configured": bool(tryon_key),
-            "provider": str(tryon_cfg.get("provider") or "fashn"),
-            "maxPerHour": max(1, int(tryon_cfg.get("maxPerHour") or 3)),
         },
-        # Campos de compatibilidad con la versión anterior
         "paymentProvider": "mercadopago" if token else "simulado",
         "currency": "UYU",
         "locale": "es-UY",
@@ -384,6 +395,9 @@ def init_db():
                 conn.execute("UPDATE orders SET access_token = ? WHERE id = ?", (secrets.token_urlsafe(18), r["id"]))
             if missing:
                 conn.commit()
+    _chmod_private(DB_FILE)
+    if SECRETS_FILE.exists():
+        _chmod_private(SECRETS_FILE)
 
 
 def db_insert_order(order: dict, access_token: str | None = None):
@@ -446,11 +460,36 @@ def db_existing_order_ids() -> set[str]:
 
 # ------------------------------- Auth Admin --------------------------------
 
+def _hash_email(email: str) -> str:
+    norm = str(email or "").strip().lower()
+    return hashlib.sha256(f"streetflow-owner:{norm}".encode("utf-8")).hexdigest()
+
+
+def _expected_admin_email_hash() -> str:
+    env_email = os.environ.get("ADMIN_EMAIL", "").strip()
+    if env_email:
+        return _hash_email(env_email)
+    sec = load_secrets()
+    stored = str(sec.get("adminEmailHash") or "").strip()
+    return stored or DEFAULT_ADMIN_EMAIL_HASH
+
+
+def verify_admin_email(email: str) -> bool:
+    norm = str(email or "").strip().lower()
+    if not norm or "@" not in norm or len(norm) > 254:
+        return False
+    return hmac.compare_digest(_hash_email(norm), _expected_admin_email_hash())
+
+
 def _hash_password(password: str, salt_hex: str | None = None) -> tuple[str, str]:
     if not salt_hex:
         salt_hex = secrets.token_hex(16)
-    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), 120_000)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), 150_000)
     return dk.hex(), salt_hex
+
+
+def _hash_session_token(token: str) -> str:
+    return hashlib.sha256(f"sf-sess:{token}".encode("utf-8")).hexdigest()
 
 
 def has_admin_password() -> bool:
@@ -463,33 +502,45 @@ def verify_admin_password(password: str) -> bool:
     h = sec.get("adminPasswordHash")
     s = sec.get("adminSalt")
     if not h or not s:
+        # Ejecutar PBKDF2 dummy para evitar timing oracle
+        _hash_password(password or "dummy", "00" * 16)
         return False
-    calc, _ = _hash_password(password, s)
-    return hmac.compare_digest(calc, h)
+    # Compatibilidad con hashes previos (120k iteraciones) y nuevos (150k)
+    iters = int(sec.get("adminPbkdf2Iter") or 120_000)
+    dk = hashlib.pbkdf2_hmac("sha256", (password or "").encode("utf-8"), bytes.fromhex(s), iters).hex()
+    return hmac.compare_digest(dk, h)
+
+
+def verify_admin_credentials(email: str, password: str) -> bool:
+    email_ok = verify_admin_email(email)
+    pw_ok = verify_admin_password(password)
+    return bool(email_ok and pw_ok)
 
 
 def create_session() -> str:
     now = time.time()
     token = secrets.token_urlsafe(32)
+    tok_hash = _hash_session_token(token)
     with _db_conn() as conn:
         conn.execute("DELETE FROM admin_sessions WHERE expires_at < ?", (now,))
         conn.execute(
             "INSERT OR REPLACE INTO admin_sessions (token, expires_at) VALUES (?, ?)",
-            (token, now + SESSION_TTL_SECONDS),
+            (tok_hash, now + SESSION_TTL_SECONDS),
         )
         conn.commit()
     return token
 
 
 def is_valid_session(token: str | None) -> bool:
-    if not token:
+    if not token or len(token) < 20:
         return False
     now = time.time()
+    tok_hash = _hash_session_token(token)
     with _db_conn() as conn:
-        row = conn.execute("SELECT expires_at FROM admin_sessions WHERE token = ?", (token,)).fetchone()
+        row = conn.execute("SELECT expires_at FROM admin_sessions WHERE token = ?", (tok_hash,)).fetchone()
         if not row or float(row["expires_at"]) < now:
             if row:
-                conn.execute("DELETE FROM admin_sessions WHERE token = ?", (token,))
+                conn.execute("DELETE FROM admin_sessions WHERE token = ?", (tok_hash,))
                 conn.commit()
             return False
     return True
@@ -498,15 +549,16 @@ def is_valid_session(token: str | None) -> bool:
 def revoke_session(token: str | None):
     if not token:
         return
+    tok_hash = _hash_session_token(token)
     with _db_conn() as conn:
-        conn.execute("DELETE FROM admin_sessions WHERE token = ?", (token,))
+        conn.execute("DELETE FROM admin_sessions WHERE token = ?", (tok_hash,))
         conn.commit()
 
 
 def revoke_other_sessions(keep_token: str | None):
     with _db_conn() as conn:
         if keep_token:
-            conn.execute("DELETE FROM admin_sessions WHERE token != ?", (keep_token,))
+            conn.execute("DELETE FROM admin_sessions WHERE token != ?", (_hash_session_token(keep_token),))
         else:
             conn.execute("DELETE FROM admin_sessions")
         conn.commit()
@@ -517,6 +569,73 @@ def _extract_bearer(handler) -> str:
     if auth.lower().startswith("bearer "):
         return auth[7:].strip()
     return ""
+
+
+def _get_client_ip(handler) -> str:
+    if TRUST_PROXY:
+        xff = (handler.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+        if xff and len(xff) <= 64:
+            return xff
+    return str(handler.client_address[0])
+
+
+def _is_https_request(handler) -> bool:
+    if TRUST_PROXY:
+        xfp = (handler.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower()
+        if xfp == "https":
+            return True
+    pub = str((load_settings().get("mercadopago") or {}).get("publicBaseUrl") or "").strip().lower()
+    if pub.startswith("https://") and "localhost" not in pub and "127.0.0.1" not in pub:
+        return True
+    return False
+
+
+def _check_same_origin(handler) -> bool:
+    origin = (handler.headers.get("Origin") or "").strip()
+    if not origin:
+        return True
+    parsed = urlparse(origin)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return False
+    req_host = (handler.headers.get("Host") or "").strip().lower()
+    if parsed.netloc.lower() == req_host:
+        return True
+    pub = str((load_settings().get("mercadopago") or {}).get("publicBaseUrl") or "").strip()
+    if pub and urlparse(pub).netloc.lower() == parsed.netloc.lower():
+        return True
+    return False
+
+
+def _is_valid_hex(val: str, allow_short: bool = False) -> bool:
+    pat = r"^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$" if allow_short else r"^#[0-9a-fA-F]{6}$"
+    return bool(re.match(pat, str(val or "").strip()))
+
+
+def _is_safe_asset_url(val: str) -> bool:
+    u = str(val or "").strip()
+    if not u:
+        return True
+    if any(ch in u for ch in ('"', "'", "<", ">", "\r", "\n", "\0")):
+        return False
+    low = u.lower()
+    if low.startswith(("javascript:", "vbscript:", "data:")):
+        return False
+    if low.startswith("https://"):
+        p = urlparse(u)
+        return bool(p.hostname)
+    if u.startswith("/") or ".." in u or "\\" in u:
+        return False
+    return bool(re.match(r"^img/[A-Za-z0-9._/-]+$", u))
+
+
+def _is_safe_public_base_url(val: str) -> bool:
+    u = str(val or "").strip()
+    if not u:
+        return True
+    if any(ch in u for ch in ('"', "'", "<", ">", "\r", "\n", " ")):
+        return False
+    p = urlparse(u)
+    return p.scheme == "https" and bool(p.hostname) and not p.query and not p.fragment
 
 
 # --------------------------- Validaciones Pago -----------------------------
@@ -566,12 +685,21 @@ def generate_order_id(existing_ids: set[str]) -> str:
 
 
 def _derive_base_url(handler, settings: dict) -> str:
+    env_pub = os.environ.get("PUBLIC_BASE_URL", "").strip().rstrip("/")
+    if env_pub and _is_safe_public_base_url(env_pub):
+        return env_pub
     configured = str((settings.get("mercadopago") or {}).get("publicBaseUrl") or "").strip().rstrip("/")
-    if configured:
+    if configured and _is_safe_public_base_url(configured):
         return configured
-    host = handler.headers.get("Host") or "localhost:8080"
-    proto = handler.headers.get("X-Forwarded-Proto") or "http"
-    return f"{proto}://{host}"
+    raw_host = (handler.headers.get("Host") or "").strip()
+    if not re.match(r"^[a-zA-Z0-9.-]+(:\d{1,5})?$", raw_host):
+        raw_host = "localhost:8080"
+    proto = "http"
+    if TRUST_PROXY:
+        xfp = (handler.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower()
+        if xfp in ("http", "https"):
+            proto = xfp
+    return f"{proto}://{raw_host}"
 
 
 def process_checkout(payload: dict, base_url: str):
@@ -978,7 +1106,19 @@ def _sync_mp_payment(order_id: str | None, payment_id: str | None):
             return
         if order_id and order_id != ext_ref:
             return
-        order["estado"] = _map_mp_status(pay.get("status"))
+        mapped = _map_mp_status(pay.get("status"))
+        # Verificar moneda UYU y monto pagado >= total del pedido antes de aprobar
+        if mapped == "aprobado":
+            paid_cur = str(pay.get("currency_id") or "").upper()
+            try:
+                paid_amt = int(round(float(pay.get("transaction_amount") or 0)))
+            except (TypeError, ValueError):
+                paid_amt = 0
+            expected_total = int(order.get("total") or 0)
+            if paid_cur != "UYU" or paid_amt < expected_total:
+                mapped = "pendiente"
+                order["notas"] = f"Revisar pago MP #{pay.get('id')}: monto/moneda ({paid_amt} {paid_cur}) distinto al total ({expected_total} UYU)."
+        order["estado"] = mapped
         order["payment"]["mpPaymentId"] = str(pay.get("id"))
         order["payment"]["mpStatus"] = pay.get("status")
         order["payment"]["mpStatusDetail"] = pay.get("status_detail")
@@ -998,6 +1138,96 @@ def _detect_image_magic(raw: bytes) -> str | None:
     return None
 
 
+def _probe_image_dims_stdlib(raw: bytes, ext: str) -> tuple[int, int] | None:
+    try:
+        if ext == "png" and len(raw) >= 24 and raw[12:16] == b"IHDR":
+            w, h = struct.unpack(">II", raw[16:24])
+            return w, h
+        if ext == "jpg":
+            i = 2
+            n = len(raw)
+            while i + 9 < n:
+                if raw[i] != 0xFF:
+                    break
+                marker = raw[i + 1]
+                if marker in (0xC0, 0xC1, 0xC2):
+                    h, w = struct.unpack(">HH", raw[i + 5 : i + 9])
+                    return w, h
+                if marker in (0xD8, 0xD9, 0x01) or (0xD0 <= marker <= 0xD7):
+                    i += 2
+                    continue
+                seg_len = struct.unpack(">H", raw[i + 2 : i + 4])[0]
+                if seg_len < 2:
+                    break
+                i += 2 + seg_len
+        if ext == "webp" and len(raw) >= 30:
+            chunk = raw[12:16]
+            if chunk == b"VP8X":
+                w = 1 + int.from_bytes(raw[24:27], "little")
+                h = 1 + int.from_bytes(raw[27:30], "little")
+                return w, h
+            if chunk == b"VP8L" and raw[20] == 0x2F:
+                bits = int.from_bytes(raw[21:25], "little")
+                return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+            if chunk == b"VP8 " and raw[23:26] == b"\x9d\x01\x2a":
+                w, h = struct.unpack("<HH", raw[26:30])
+                return w & 0x3FFF, h & 0x3FFF
+    except Exception:
+        return None
+    return None
+
+
+def _sanitize_image_bytes(raw: bytes, max_side: int = 2400, force_jpeg: bool = False) -> tuple[bytes | None, str | None, str | None]:
+    """
+    Valida magic bytes, bloquea bombas de píxeles, elimina metadatos EXIF/GPS y
+    destruye payloads políglotas re-codificando la imagen de forma limpia.
+    """
+    detected_ext = _detect_image_magic(raw)
+    if not detected_ext:
+        return None, None, "El archivo no corresponde a una imagen PNG, JPG o WebP válida."
+
+    if PILImage is not None:
+        try:
+            PILImage.MAX_IMAGE_PIXELS = 25_000_000
+            with PILImage.open(io.BytesIO(raw)) as probe:
+                probe.verify()
+            with PILImage.open(io.BytesIO(raw)) as img:
+                if PILImageOps is not None:
+                    img = PILImageOps.exif_transpose(img)
+                w, h = img.size
+                if w <= 0 or h <= 0 or w > 8000 or h > 8000 or (w * h) > 25_000_000:
+                    return None, None, "La resolución de la imagen supera el máximo permitido."
+                if max(w, h) > max_side:
+                    scale = max_side / max(w, h)
+                    img = img.resize((max(1, int(w * scale)), max(1, int(h * scale))), PILImage.Resampling.LANCZOS)
+                out = io.BytesIO()
+                if force_jpeg or detected_ext == "jpg":
+                    if img.mode not in ("RGB", "L"):
+                        img = img.convert("RGB")
+                    img.save(out, format="JPEG", quality=88, optimize=True)
+                    return out.getvalue(), "jpg", None
+                if detected_ext == "png":
+                    if img.mode not in ("RGB", "RGBA", "L", "LA"):
+                        img = img.convert("RGBA")
+                    img.save(out, format="PNG", optimize=True)
+                    return out.getvalue(), "png", None
+                # webp
+                if img.mode not in ("RGB", "RGBA"):
+                    img = img.convert("RGBA" if "A" in img.getbands() else "RGB")
+                img.save(out, format="WEBP", quality=88, method=4)
+                return out.getvalue(), "webp", None
+        except Exception:
+            return None, None, "La imagen está dañada o contiene datos no válidos."
+
+    # Fallback sin Pillow: validar dimensiones máximas en cabecera
+    dims = _probe_image_dims_stdlib(raw, detected_ext)
+    if dims:
+        w, h = dims
+        if w <= 0 or h <= 0 or w > 8000 or h > 8000 or (w * h) > 25_000_000:
+            return None, None, "La resolución de la imagen supera el máximo permitido."
+    return raw, detected_ext, None
+
+
 def handle_upload(payload: dict):
     filename = str(payload.get("filename") or "image.png")
     data_url = str(payload.get("dataUrl") or "")
@@ -1011,12 +1241,12 @@ def handle_upload(payload: dict):
         return 400, {"ok": False, "error": "No se pudo decodificar la imagen."}
     if len(raw) == 0 or len(raw) > 8 * 1024 * 1024:
         return 400, {"ok": False, "error": "La imagen debe pesar menos de 8 MB."}
-    detected_ext = _detect_image_magic(raw)
-    if not detected_ext:
-        return 400, {"ok": False, "error": "El archivo no corresponde a una imagen PNG, JPG o WebP válida."}
+    clean_bytes, clean_ext, img_err = _sanitize_image_bytes(raw, max_side=2400)
+    if img_err or not clean_bytes or not clean_ext:
+        return 400, {"ok": False, "error": img_err or "Imagen inválida."}
     UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
-    out_name = f"{uuid.uuid4().hex[:12]}.{detected_ext}"
-    (UPLOADS_DIR / out_name).write_bytes(raw)
+    out_name = f"{uuid.uuid4().hex[:12]}.{clean_ext}"
+    (UPLOADS_DIR / out_name).write_bytes(clean_bytes)
     _ = filename
     return 200, {"ok": True, "path": f"img/uploads/{out_name}"}
 
@@ -1046,18 +1276,17 @@ def _parse_stock_map(raw_stock, sizes: list[str]) -> dict[str, int] | None:
                 out[key] = max(0, int(v))
             except (TypeError, ValueError):
                 continue
-    # Filtrar solo talles válidos si hay talles definidos
     if sizes:
         out = {k: v for k, v in out.items() if k in sizes}
     return out or None
 
 
 def sanitize_product_payload(payload: dict, existing: dict | None = None) -> tuple[dict | None, str | None]:
-    name = str(payload.get("name") or "").strip()
-    brand = str(payload.get("brand") or "").strip() or "Sin marca"
-    design = str(payload.get("design") or "").strip() or name
-    category = str(payload.get("category") or "").strip() or "Remeras"
-    description = str(payload.get("description") or "").strip()
+    name = str(payload.get("name") or "").strip()[:140]
+    brand = str(payload.get("brand") or "").strip()[:80] or "Sin marca"
+    design = str(payload.get("design") or "").strip()[:100] or name
+    category = str(payload.get("category") or "").strip()[:60] or "Remeras"
+    description = str(payload.get("description") or "").strip()[:800]
 
     if len(name) < 2:
         return None, "Ingresá un nombre para la prenda."
@@ -1065,7 +1294,7 @@ def sanitize_product_payload(payload: dict, existing: dict | None = None) -> tup
         price = int(payload.get("price") or 0)
     except Exception:
         price = 0
-    if price <= 0:
+    if price <= 0 or price > 10_000_000:
         return None, "El precio debe ser mayor a 0."
 
     compare_at = None
@@ -1079,9 +1308,10 @@ def sanitize_product_payload(payload: dict, existing: dict | None = None) -> tup
 
     sizes = payload.get("sizes")
     if isinstance(sizes, str):
-        sizes = [s.strip() for s in sizes.split(",") if s.strip()]
+        sizes = [s.strip()[:16] for s in sizes.split(",") if s.strip()]
     if not isinstance(sizes, list) or not sizes:
         sizes = ["S", "M", "L", "XL", "XXL"]
+    sizes = [str(s).strip()[:16] for s in sizes if str(s).strip()][:20]
 
     stock_map = _parse_stock_map(payload.get("stock"), sizes)
     if "stock" not in payload and existing and isinstance(existing.get("stock"), dict):
@@ -1095,22 +1325,36 @@ def sanitize_product_payload(payload: dict, existing: dict | None = None) -> tup
         tags.append("oferta")
 
     print_url = str(payload.get("print") or "").strip() or None
+    if print_url and not _is_safe_asset_url(print_url):
+        print_url = None
+
     colors_in = payload.get("colors")
     colors = []
     if isinstance(colors_in, list):
-        for c in colors_in:
+        for c in colors_in[:12]:
             if not isinstance(c, dict):
                 continue
             img = str(c.get("image") or "").strip()
-            if not img:
+            if not img or not _is_safe_asset_url(img):
                 continue
+            thumb = str(c.get("thumb") or img).strip()
+            if not _is_safe_asset_url(thumb):
+                thumb = img
+            sheet = str(c.get("sheet") or img).strip()
+            if not _is_safe_asset_url(sheet):
+                sheet = img
+            c_print = str(c.get("print") or print_url or "").strip() or None
+            if c_print and not _is_safe_asset_url(c_print):
+                c_print = None
+            raw_hex = str(c.get("hex") or "#111111").strip()
+            safe_hex = raw_hex if _is_valid_hex(raw_hex, allow_short=True) else "#111111"
             colors.append({
-                "name": str(c.get("name") or "Negro").strip(),
-                "hex": str(c.get("hex") or "#111111").strip(),
+                "name": str(c.get("name") or "Negro").strip()[:40],
+                "hex": safe_hex,
                 "image": img,
-                "thumb": str(c.get("thumb") or img).strip(),
-                "sheet": str(c.get("sheet") or img).strip(),
-                "print": str(c.get("print") or print_url or "").strip() or None,
+                "thumb": thumb,
+                "sheet": sheet,
+                "print": c_print,
             })
 
     if not colors and existing and existing.get("colors"):
@@ -1121,18 +1365,21 @@ def sanitize_product_payload(payload: dict, existing: dict | None = None) -> tup
     editorial_img = str(payload.get("editorialImage") or "").strip()
     if "editorialImage" not in payload and existing:
         editorial_img = str(existing.get("editorialImage") or "").strip()
+    if editorial_img and not _is_safe_asset_url(editorial_img):
+        return None, "URL de foto editorial inválida."
     editorial_thumb = str(payload.get("editorialThumb") or editorial_img).strip()
     if "editorialImage" not in payload and existing and existing.get("editorialThumb"):
         editorial_thumb = str(existing.get("editorialThumb") or "").strip()
+    if editorial_thumb and not _is_safe_asset_url(editorial_thumb):
+        editorial_thumb = editorial_img
 
     pid = existing["id"] if existing else f"sf-u-{uuid.uuid4().hex[:8]}"
     images = [c["image"] for c in colors]
     if editorial_img and editorial_img not in images:
         images.insert(0, editorial_img)
-    # Conservar hojas extra si era un producto existente del catálogo
     if existing:
         for img in existing.get("images") or []:
-            if "sheet" in img and img not in images:
+            if "sheet" in img and img not in images and _is_safe_asset_url(img):
                 images.append(img)
 
     prod = {
@@ -1177,7 +1424,7 @@ def handle_tryon(payload: dict, client_ip: str):
         return 503, {
             "ok": False,
             "notConfigured": True,
-            "error": "El Probador Virtual con IA requiere configurar una API Key (FASHN AI o fal.ai) desde el Panel Admin.",
+            "error": "El probador virtual no está disponible en este momento.",
         }
 
     pid = str(payload.get("productId") or "").strip()
@@ -1191,15 +1438,21 @@ def handle_tryon(payload: dict, client_ip: str):
         raw = base64.b64decode(m.group(2), validate=True)
     except Exception:
         return 400, {"ok": False, "error": "No se pudo leer la foto enviada."}
-    if len(raw) == 0 or len(raw) > 6 * 1024 * 1024 or not _detect_image_magic(raw):
+    if len(raw) == 0 or len(raw) > 6 * 1024 * 1024:
         return 400, {"ok": False, "error": "La foto debe ser una imagen JPG/PNG/WebP válida de menos de 6 MB."}
+
+    # Re-codificar para eliminar metadatos EXIF/GPS antes de enviar por HTTPS a la API de IA
+    clean_bytes, clean_ext, img_err = _sanitize_image_bytes(raw, max_side=1280, force_jpeg=True)
+    if img_err or not clean_bytes or not clean_ext:
+        return 400, {"ok": False, "error": img_err or "La foto no es una imagen válida."}
+    clean_mime = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}.get(clean_ext, "image/jpeg")
+    safe_user_data_url = f"data:{clean_mime};base64,{base64.b64encode(clean_bytes).decode('ascii')}"
 
     products = load_products()
     prod = next((p for p in products if isinstance(p, dict) and p.get("id") == pid), None)
     if not prod:
         return 404, {"ok": False, "error": "Prenda no encontrada."}
 
-    # Elegir foto plana de la prenda para el color elegido (mejor resultado en Virtual Try-On)
     chosen_color = next((c for c in (prod.get("colors") or []) if c.get("name") == color_name), None)
     if not chosen_color and prod.get("colors"):
         chosen_color = prod["colors"][0]
@@ -1227,16 +1480,15 @@ def handle_tryon(payload: dict, client_ip: str):
         TRYON_HITS[client_ip] = hits
         remaining = max(0, max_per_hour - len(hits))
 
-    res = tryon_run(provider, api_key, user_photo, garment_data_url, category=prod.get("category") or "Remeras")
+    res = tryon_run(provider, api_key, safe_user_data_url, garment_data_url, category=prod.get("category") or "Remeras")
     if not res.get("ok"):
-        # Devolver el crédito de rate limit si falló el proveedor
         with STATE_LOCK:
             cur = TRYON_HITS.get(client_ip, [])
             if cur:
                 cur.pop()
         return 502, {"ok": False, "error": res.get("error") or "No se pudo generar la prueba virtual."}
 
-    return 200, {"ok": True, "resultUrl": res["resultUrl"], "remaining": remaining, "provider": res.get("provider", provider)}
+    return 200, {"ok": True, "resultUrl": res["resultUrl"], "remaining": remaining}
 
 
 # ------------------------------- HTTP Handler ------------------------------
@@ -1313,8 +1565,18 @@ def _render_spa_html(base_url: str, path: str) -> bytes:
 
 
 class StreetFlowHandler(SimpleHTTPRequestHandler):
+    server_version = "StreetFlow"
+    sys_version = ""
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(PUBLIC_DIR), **kwargs)
+
+    def version_string(self):
+        return "StreetFlow"
+
+    def list_directory(self, path):
+        self.send_json(403, {"ok": False, "error": "Acceso denegado."})
+        return None
 
     def log_message(self, format, *args):
         sys.stderr.write(f"[{self.log_date_time_string()}] {format % args}\n")
@@ -1323,6 +1585,20 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        req_path = unquote(urlparse(getattr(self, "path", "") or "").path)
+        if req_path.startswith("/img/uploads/"):
+            self.send_header("Content-Security-Policy", "default-src 'none'; sandbox")
+        else:
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                "img-src 'self' data: https:; connect-src 'self'; font-src 'self'; "
+                "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'",
+            )
+        if _is_https_request(self):
+            self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         super().end_headers()
 
     def _accepts_gzip(self) -> bool:
@@ -1393,6 +1669,32 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
             return False
         return True
 
+    def _check_origin_or_reject(self) -> bool:
+        if not _check_same_origin(self):
+            self.send_json(403, {"ok": False, "error": "Origen de solicitud no permitido."})
+            return False
+        return True
+
+    def _check_auth_rate_limit(self, client_ip: str) -> bool:
+        now = time.time()
+        with STATE_LOCK:
+            recent = [t for t in LOGIN_FAILS.get(client_ip, []) if now - t < LOGIN_WINDOW_SECONDS]
+            if recent:
+                LOGIN_FAILS[client_ip] = recent
+            else:
+                LOGIN_FAILS.pop(client_ip, None)
+            if len(recent) >= LOGIN_MAX_FAILS:
+                self.send_json(429, {"ok": False, "error": "Demasiados intentos fallidos. Esperá unos minutos."})
+                return False
+        return True
+
+    def _record_auth_fail(self, client_ip: str):
+        now = time.time()
+        with STATE_LOCK:
+            fails = [t for t in LOGIN_FAILS.get(client_ip, []) if now - t < LOGIN_WINDOW_SECONDS]
+            fails.append(now)
+            LOGIN_FAILS[client_ip] = fails
+
     def guess_type(self, path):
         if path.endswith(".js") or path.endswith(".mjs"):
             return "text/javascript; charset=utf-8"
@@ -1406,14 +1708,12 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
             return "application/json; charset=utf-8"
         if path.endswith(".svg"):
             return "image/svg+xml"
-        if path.endswith(".glb"):
-            return "model/gltf-binary"
         return super().guess_type(path)
 
     def _serve_static_file(self, target: Path, rel: str):
         st = target.stat()
         etag = f'W/"{st.st_mtime_ns:x}-{st.st_size:x}"'
-        is_long_cache = rel.startswith(("img/", "fonts/", "models/", "vendor/"))
+        is_long_cache = rel.startswith(("img/", "fonts/", "vendor/"))
         cache_control = "public, max-age=604800" if is_long_cache else "no-cache"
 
         if self.headers.get("If-None-Match") == etag:
@@ -1465,6 +1765,7 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
             return self.send_json(200, {
                 "hasPassword": has_pw,
                 "authenticated": has_pw and is_valid_session(token),
+                "requiresEmail": True,
             })
 
         if path == "/api/admin/settings":
@@ -1501,19 +1802,24 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
             return self.send_json(200, {"ok": True, "orders": orders})
 
         if path == "/api/mp/return":
-            order_id = (qs.get("order") or [""])[0]
-            order_tok = (qs.get("t") or [""])[0]
-            payment_id = (qs.get("payment_id") or qs.get("collection_id") or [""])[0]
-            status_hint = (qs.get("status") or [""])[0]
+            order_id = (qs.get("order") or [""])[0].strip()
+            if not re.match(r"^SF-[A-Z0-9]{6}$", order_id):
+                self.send_response(302)
+                self.send_header("Location", "/#/")
+                self.end_headers()
+                return
+            order_tok = (qs.get("t") or [""])[0].strip()
+            payment_id = (qs.get("payment_id") or qs.get("collection_id") or [""])[0].strip()
+            status_hint = (qs.get("status") or [""])[0].strip().lower()
             if payment_id:
                 _sync_mp_payment(order_id, payment_id)
-            elif order_id and status_hint == "failure":
+            elif status_hint == "failure" and order_tok:
                 with STATE_LOCK:
-                    o = db_get_order(order_id)
-                    if o and o.get("estado") == "pendiente":
+                    o, stored_tok = db_get_order_with_token(order_id)
+                    if o and stored_tok and hmac.compare_digest(order_tok, stored_tok) and o.get("estado") == "pendiente":
                         o["estado"] = "rechazado"
                         o["payment"]["mpStatus"] = "rejected"
-                        db_insert_order(o)
+                        db_insert_order(o, access_token=stored_tok)
             tok_part = f"?t={quote(order_tok)}" if order_tok else ""
             self.send_response(302)
             self.send_header("Location", f"/#/pedido/{quote(order_id)}{tok_part}")
@@ -1541,6 +1847,9 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
 
         rel = path.lstrip("/")
         if rel and rel != "index.html":
+            rel_parts = Path(rel).parts
+            if any(part.startswith(".") or part == ".." for part in rel_parts):
+                return self.send_json(403, {"ok": False, "error": "Acceso denegado."})
             target = (PUBLIC_DIR / rel).resolve()
             try:
                 target.relative_to(PUBLIC_DIR.resolve())
@@ -1550,11 +1859,11 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
             if target.is_file():
                 return self._serve_static_file(target, rel)
 
-            if re.search(r"\.(js|mjs|css|webp|png|jpg|jpeg|svg|woff2|json|ico|glb|gltf|bin)$", path, re.I):
+            if re.search(r"\.(js|mjs|css|webp|png|jpg|jpeg|svg|woff2|json|ico|map|env|py|db|sqlite)$", path, re.I):
                 self.send_error(404, "File not found")
                 return
 
-        # Servir SPA con metadatos Open Graph dinámicos (ideal para compartir productos por WhatsApp/IG)
+        # Servir SPA con metadatos Open Graph dinámicos
         settings = load_settings()
         base_url = _derive_base_url(self, settings)
         html_bytes = _render_spa_html(base_url, path)
@@ -1590,7 +1899,18 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
                     pass
             return self.send_json(200, {"ok": True})
 
+        if not self._check_origin_or_reject():
+            return
+
         if path == "/api/checkout":
+            client_ip = _get_client_ip(self)
+            now = time.time()
+            with STATE_LOCK:
+                chits = [t for t in CHECKOUT_HITS.get(client_ip, []) if now - t < CHECKOUT_WINDOW_SECONDS]
+                if len(chits) >= CHECKOUT_MAX_PER_WINDOW:
+                    return self.send_json(429, {"ok": False, "error": "Demasiados pedidos desde esta conexión. Esperá unos minutos."})
+                chits.append(now)
+                CHECKOUT_HITS[client_ip] = chits
             payload, err = self.read_json_body(max_bytes=200_000)
             if err:
                 return self.send_json(400, {"ok": False, "error": err})
@@ -1601,43 +1921,44 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
 
         if path == "/api/admin/setup":
             if has_admin_password():
-                return self.send_json(409, {"ok": False, "error": "La contraseña ya está configurada."})
+                return self.send_json(409, {"ok": False, "error": "El acceso ya está configurado."})
+            client_ip = _get_client_ip(self)
+            if not self._check_auth_rate_limit(client_ip):
+                return
             payload, err = self.read_json_body(max_bytes=20_000)
             if err:
                 return self.send_json(400, {"ok": False, "error": err})
+            email = str(payload.get("email") or "").strip()
             pw = str(payload.get("password") or "")
-            if len(pw) < 6:
-                return self.send_json(400, {"ok": False, "error": "La contraseña debe tener al menos 6 caracteres."})
+            if not verify_admin_email(email):
+                self._record_auth_fail(client_ip)
+                return self.send_json(403, {"ok": False, "error": "Correo electrónico no autorizado para activar este panel."})
+            if len(pw) < ADMIN_MIN_PASSWORD_LEN:
+                return self.send_json(400, {"ok": False, "error": f"La contraseña debe tener al menos {ADMIN_MIN_PASSWORD_LEN} caracteres."})
             pw_hash, salt = _hash_password(pw)
             with STATE_LOCK:
+                LOGIN_FAILS.pop(client_ip, None)
                 sec = load_secrets()
+                sec["adminEmailHash"] = _hash_email(email)
                 sec["adminPasswordHash"] = pw_hash
                 sec["adminSalt"] = salt
+                sec["adminPbkdf2Iter"] = 150_000
                 save_secrets(sec)
                 token = create_session()
             return self.send_json(200, {"ok": True, "token": token})
 
         if path == "/api/admin/login":
+            client_ip = _get_client_ip(self)
+            if not self._check_auth_rate_limit(client_ip):
+                return
             payload, err = self.read_json_body(max_bytes=20_000)
             if err:
                 return self.send_json(400, {"ok": False, "error": err})
-            client_ip = self.client_address[0]
-            now = time.time()
-            with STATE_LOCK:
-                recent = [t for t in LOGIN_FAILS.get(client_ip, []) if now - t < LOGIN_WINDOW_SECONDS]
-                if recent:
-                    LOGIN_FAILS[client_ip] = recent
-                else:
-                    LOGIN_FAILS.pop(client_ip, None)
-                if len(recent) >= LOGIN_MAX_FAILS:
-                    return self.send_json(429, {"ok": False, "error": "Demasiados intentos fallidos. Esperá unos minutos."})
+            email = str(payload.get("email") or "").strip()
             pw = str(payload.get("password") or "")
-            if not verify_admin_password(pw):
-                with STATE_LOCK:
-                    fails = [t for t in LOGIN_FAILS.get(client_ip, []) if now - t < LOGIN_WINDOW_SECONDS]
-                    fails.append(now)
-                    LOGIN_FAILS[client_ip] = fails
-                return self.send_json(401, {"ok": False, "error": "Contraseña incorrecta."})
+            if not verify_admin_credentials(email, pw):
+                self._record_auth_fail(client_ip)
+                return self.send_json(401, {"ok": False, "error": "Correo electrónico o contraseña incorrectos."})
             with STATE_LOCK:
                 LOGIN_FAILS.pop(client_ip, None)
                 token = create_session()
@@ -1658,23 +1979,24 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
             new_pw = str(payload.get("newPassword") or "")
             if not verify_admin_password(cur_pw):
                 return self.send_json(400, {"ok": False, "error": "La contraseña actual no coincide."})
-            if len(new_pw) < 6:
-                return self.send_json(400, {"ok": False, "error": "La nueva contraseña debe tener al menos 6 caracteres."})
+            if len(new_pw) < ADMIN_MIN_PASSWORD_LEN:
+                return self.send_json(400, {"ok": False, "error": f"La nueva contraseña debe tener al menos {ADMIN_MIN_PASSWORD_LEN} caracteres."})
             pw_hash, salt = _hash_password(new_pw)
-            cur_tok = _extract_bearer(self)
             with STATE_LOCK:
                 sec = load_secrets()
                 sec["adminPasswordHash"] = pw_hash
                 sec["adminSalt"] = salt
+                sec["adminPbkdf2Iter"] = 150_000
                 save_secrets(sec)
-                revoke_other_sessions(cur_tok)
-            return self.send_json(200, {"ok": True})
+                new_tok = create_session()
+                revoke_other_sessions(new_tok)
+            return self.send_json(200, {"ok": True, "token": new_tok})
 
         if path == "/api/tryon":
             payload, err = self.read_json_body(max_bytes=9_000_000)
             if err:
                 return self.send_json(400, {"ok": False, "error": err})
-            client_ip = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip() or self.client_address[0]
+            client_ip = _get_client_ip(self)
             code, res = handle_tryon(payload, client_ip)
             return self.send_json(code, res)
 
@@ -1731,7 +2053,7 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
                 price = int(payload.get("price") or 0)
             except Exception:
                 price = 0
-            if not cat or price <= 0:
+            if not cat or price <= 0 or price > 10_000_000:
                 return self.send_json(400, {"ok": False, "error": "Indicá una categoría y un precio mayor a 0."})
             updated = 0
             with STATE_LOCK:
@@ -1757,18 +2079,33 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
 
+        if not self._check_origin_or_reject():
+            return
+
         if path == "/api/admin/settings":
             if not self.require_admin():
                 return
             payload, err = self.read_json_body(max_bytes=500_000)
             if err:
                 return self.send_json(400, {"ok": False, "error": err})
+
+            # Validar campos sensibles antes de guardar
+            if isinstance(payload.get("theme"), dict):
+                for k, v in payload["theme"].items():
+                    if k in ("bg", "surface", "text", "accent", "secondary") and not _is_valid_hex(v):
+                        return self.send_json(400, {"ok": False, "error": f"Color inválido en tema ({k})."})
+            if isinstance(payload.get("store"), dict) and "logoUrl" in payload["store"]:
+                if not _is_safe_asset_url(payload["store"]["logoUrl"]):
+                    return self.send_json(400, {"ok": False, "error": "URL de logo inválida."})
+            if isinstance(payload.get("mercadopago"), dict) and "publicBaseUrl" in payload["mercadopago"]:
+                if not _is_safe_public_base_url(payload["mercadopago"]["publicBaseUrl"]):
+                    return self.send_json(400, {"ok": False, "error": "La URL pública debe comenzar con https://."})
+
             with STATE_LOCK:
                 cur = load_settings()
                 for section in ("store", "theme", "contact", "commerce", "mercadopago", "tryon"):
                     if section in payload and isinstance(payload[section], dict):
                         if section == "commerce":
-                            # Preservar reemplazo limpio de lista coupons
                             if "coupons" in payload[section]:
                                 cur["commerce"]["coupons"] = payload[section]["coupons"]
                             for k, v in payload[section].items():
@@ -1778,6 +2115,17 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
                                     cur["commerce"][k].update(v)
                                 else:
                                     cur["commerce"][k] = v
+                        elif section == "tryon":
+                            tr = payload[section]
+                            if "enabled" in tr:
+                                cur["tryon"]["enabled"] = bool(tr["enabled"])
+                            if "provider" in tr and str(tr["provider"]).lower() in ("fashn", "fal"):
+                                cur["tryon"]["provider"] = str(tr["provider"]).lower()
+                            if "maxPerHour" in tr:
+                                try:
+                                    cur["tryon"]["maxPerHour"] = max(1, min(30, int(tr["maxPerHour"])))
+                                except (TypeError, ValueError):
+                                    pass
                         else:
                             cur[section].update(payload[section])
                 saved = save_settings(cur)
@@ -1838,6 +2186,9 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
 
+        if not self._check_origin_or_reject():
+            return
+
         if path.startswith("/api/admin/orders/"):
             if not self.require_admin():
                 return
@@ -1864,6 +2215,9 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
     def do_DELETE(self):
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
+
+        if not self._check_origin_or_reject():
+            return
 
         if path.startswith("/api/admin/products/"):
             if not self.require_admin():
@@ -1901,7 +2255,7 @@ def main():
     default_host = "0.0.0.0" if env_port else "127.0.0.1"
     host = os.environ.get("HOST", default_host)
     server = ThreadingHTTPServer((host, port), StreetFlowHandler)
-    print(f"StreetFlow Uruguay corriendo en http://localhost:{port} (Panel admin: http://localhost:{port}/#/admin)")
+    print(f"StreetFlow Uruguay corriendo en http://localhost:{port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

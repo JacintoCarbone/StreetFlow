@@ -100,23 +100,27 @@ export function renderAdmin(app) {
       <section class="section page-section admin-auth-wrap">
         <div class="admin-auth-card">
           <span class="eyebrow">PRIMER INGRESO</span>
-          <h1>Configurá tu panel</h1>
-          <p class="muted">Creá una contraseña de dueño para administrar el nombre, colores, contacto, Mercado Pago, pedidos y prendas desde la web.</p>
+          <h1>Configurá tu acceso</h1>
+          <p class="muted">Ingresá el correo electrónico autorizado y creá una contraseña segura para administrar la tienda.</p>
           <form id="admin-setup-form" class="admin-form-stack">
-            <label class="field">Nueva contraseña (mín. 6 caracteres)
-              <input type="password" id="setup-pw1" required minlength="6" autocomplete="new-password" placeholder="Elegí una contraseña segura" />
+            <label class="field">Correo electrónico autorizado
+              <input type="email" id="setup-email" required autocomplete="email" placeholder="tu@correo.com" />
+            </label>
+            <label class="field">Nueva contraseña (mín. 8 caracteres)
+              <input type="password" id="setup-pw1" required minlength="8" autocomplete="new-password" placeholder="Elegí una contraseña segura" />
             </label>
             <label class="field">Repetí la contraseña
-              <input type="password" id="setup-pw2" required minlength="6" autocomplete="new-password" placeholder="Volvé a escribirla" />
+              <input type="password" id="setup-pw2" required minlength="8" autocomplete="new-password" placeholder="Volvé a escribirla" />
             </label>
             <div class="field-error" id="setup-err" hidden></div>
-            <button type="submit" class="btn btn-primary btn-lg btn-block">Crear contraseña y entrar</button>
+            <button type="submit" class="btn btn-primary btn-lg btn-block">Activar acceso</button>
           </form>
         </div>
       </section>
     `;
     app.querySelector('#admin-setup-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const email = app.querySelector('#setup-email').value.trim();
       const pw1 = app.querySelector('#setup-pw1').value;
       const pw2 = app.querySelector('#setup-pw2').value;
       const err = app.querySelector('#setup-err');
@@ -125,14 +129,14 @@ export function renderAdmin(app) {
         err.hidden = false;
         return;
       }
-      const res = await apiFetch('/api/admin/setup', { method: 'POST', body: { password: pw1 } });
+      const res = await apiFetch('/api/admin/setup', { method: 'POST', body: { email, password: pw1 } });
       if (!res.ok) {
-        err.textContent = res.data.error || 'No se pudo configurar la contraseña.';
+        err.textContent = res.data.error || 'No se pudo configurar el acceso.';
         err.hidden = false;
         return;
       }
       setToken(res.data.token);
-      toast('¡Panel activado! Bienvenido', 'success');
+      toast('Acceso activado. Bienvenido', 'success');
       await loadAdminData();
       renderDashboard();
     });
@@ -142,15 +146,18 @@ export function renderAdmin(app) {
     app.innerHTML = `
       <section class="section page-section admin-auth-wrap">
         <div class="admin-auth-card">
-          <span class="eyebrow">ACCESO DUEÑO</span>
-          <h1>Panel Admin</h1>
-          <p class="muted">Ingresá tu contraseña para editar la tienda, ver pedidos o configurar Mercado Pago.</p>
+          <span class="eyebrow">ACCESO RESTRINGIDO</span>
+          <h1>Iniciar sesión</h1>
+          <p class="muted">Ingresá tu correo electrónico autorizado y contraseña.</p>
           <form id="admin-login-form" class="admin-form-stack">
+            <label class="field">Correo electrónico
+              <input type="email" id="login-email" required autocomplete="email" placeholder="tu@correo.com" />
+            </label>
             <label class="field">Contraseña
               <input type="password" id="login-pw" required autocomplete="current-password" placeholder="Tu contraseña" />
             </label>
             <div class="field-error" id="login-err" hidden></div>
-            <button type="submit" class="btn btn-primary btn-lg btn-block">Entrar al panel</button>
+            <button type="submit" class="btn btn-primary btn-lg btn-block">Ingresar</button>
           </form>
           <a href="#/" class="btn btn-ghost btn-block">← Volver a la tienda</a>
         </div>
@@ -158,11 +165,12 @@ export function renderAdmin(app) {
     `;
     app.querySelector('#admin-login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const email = app.querySelector('#login-email').value.trim();
       const pw = app.querySelector('#login-pw').value;
       const err = app.querySelector('#login-err');
-      const res = await apiFetch('/api/admin/login', { method: 'POST', body: { password: pw } });
+      const res = await apiFetch('/api/admin/login', { method: 'POST', body: { email, password: pw } });
       if (!res.ok) {
-        err.textContent = res.data.error || 'Contraseña incorrecta.';
+        err.textContent = res.data.error || 'Correo electrónico o contraseña incorrectos.';
         err.hidden = false;
         return;
       }
@@ -1247,7 +1255,7 @@ export function renderAdmin(app) {
     });
   }
 
-  // -------------------------- TAB 6: SEGURIDAD -----------------------------
+  // -------------------------- TAB 7: SEGURIDAD -----------------------------
   function renderSecurityTab(body) {
     body.innerHTML = `
       <form id="admin-pw-form" class="admin-card admin-form-stack" style="max-width:520px">
@@ -1255,11 +1263,11 @@ export function renderAdmin(app) {
         <label class="field">Contraseña actual
           <input type="password" name="currentPassword" required autocomplete="current-password" />
         </label>
-        <label class="field">Nueva contraseña (mín. 6 caracteres)
-          <input type="password" name="newPassword" required minlength="6" autocomplete="new-password" />
+        <label class="field">Nueva contraseña (mín. 8 caracteres)
+          <input type="password" name="newPassword" required minlength="8" autocomplete="new-password" />
         </label>
         <label class="field">Repetir nueva contraseña
-          <input type="password" name="newPassword2" required minlength="6" autocomplete="new-password" />
+          <input type="password" name="newPassword2" required minlength="8" autocomplete="new-password" />
         </label>
         <button type="submit" class="btn btn-primary">Actualizar contraseña</button>
       </form>
@@ -1276,8 +1284,9 @@ export function renderAdmin(app) {
         body: { currentPassword: form.currentPassword.value, newPassword: form.newPassword.value },
       });
       if (res.ok) {
+        if (res.data.token) setToken(res.data.token);
         form.reset();
-        toast('Contraseña actualizada', 'success');
+        toast('Contraseña actualizada y otras sesiones cerradas', 'success');
       } else {
         toast(res.data.error || 'No se pudo cambiar la contraseña.', 'error');
       }

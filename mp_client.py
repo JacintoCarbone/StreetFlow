@@ -9,14 +9,18 @@ import hashlib
 import hmac
 import json
 import re
+import ssl
 import urllib.error
 import urllib.request
 
 MP_API_BASE = "https://api.mercadopago.com"
 DEFAULT_TIMEOUT = 15
+_TLS_CTX = ssl.create_default_context()
 
 
 def _mp_request(method: str, path: str, access_token: str, body: dict | None = None, timeout: int = DEFAULT_TIMEOUT):
+    if not str(path).startswith("/"):
+        return 0, {"message": "Ruta de API inválida."}
     url = f"{MP_API_BASE}{path}"
     data = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None
     headers = {
@@ -28,7 +32,7 @@ def _mp_request(method: str, path: str, access_token: str, body: dict | None = N
 
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with urllib.request.urlopen(req, timeout=timeout, context=_TLS_CTX) as resp:
             raw = resp.read().decode("utf-8", errors="replace")
             return resp.status, (json.loads(raw) if raw else {})
     except urllib.error.HTTPError as e:
@@ -38,10 +42,10 @@ def _mp_request(method: str, path: str, access_token: str, body: dict | None = N
         except Exception:
             payload = {"message": raw[:240]}
         return e.code, payload
-    except urllib.error.URLError as e:
-        return 0, {"message": f"No se pudo conectar con Mercado Pago: {e.reason}"}
-    except Exception as e:
-        return 0, {"message": f"Error al comunicarse con Mercado Pago: {e}"}
+    except urllib.error.URLError:
+        return 0, {"message": "No se pudo conectar con Mercado Pago."}
+    except Exception:
+        return 0, {"message": "Error al comunicarse con Mercado Pago."}
 
 
 def mp_get_user(access_token: str) -> dict:

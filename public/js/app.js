@@ -8,7 +8,6 @@ import { renderProduct } from './views/product.js';
 import { renderCart } from './views/cart.js';
 import { renderCheckout } from './views/checkout.js';
 import { renderOrder } from './views/order.js';
-import { renderAdmin } from './views/admin.js';
 
 let currentCleanup = null;
 
@@ -132,8 +131,9 @@ async function route() {
     document.title = `Pedido ${id} · ${storeName}`;
     currentCleanup = renderOrder(app, id, params);
   } else if (path === '/admin') {
-    document.title = `Panel Admin · ${storeName}`;
-    currentCleanup = renderAdmin(app);
+    document.title = `Acceso · ${storeName}`;
+    const mod = await import('./views/admin.js');
+    currentCleanup = mod.renderAdmin(app);
   } else {
     document.title = `${storeName}`;
     app.innerHTML = `
