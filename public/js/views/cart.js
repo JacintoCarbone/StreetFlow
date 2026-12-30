@@ -1,7 +1,7 @@
 // Vista Carrito completo (#/carrito)
 import { STORE_CONFIG, formatPrice } from '../config.js';
 import { applyCoupon, getCartDetailed, removeFromCart, subscribe, updateCartQty } from '../store.js';
-import { esc, toast } from '../ui.js';
+import { esc, icon, toast } from '../ui.js';
 
 export function renderCart(app) {
   function draw() {
@@ -11,7 +11,7 @@ export function renderCart(app) {
         <section class="section page-section">
           <h1 class="page-title">Tu carrito</h1>
           <div class="empty-state">
-            <div class="empty-emoji">🛒</div>
+            <div class="empty-icon">${icon('bag', 38)}</div>
             <h3>Todavía no sumaste prendas</h3>
             <p class="muted">Explorá el catálogo y armá tu outfit.</p>
             <a href="#/catalogo" class="btn btn-primary btn-lg">Ir al catálogo</a>
@@ -22,7 +22,7 @@ export function renderCart(app) {
 
     const shipMsg = cart.freeShippingRemaining > 0
       ? `Te faltan <strong>${formatPrice(cart.freeShippingRemaining)}</strong> para tener envío gratis`
-      : `🎉 ¡Ya tenés <strong>envío gratis</strong>!`;
+      : `Ya tenés <strong>envío gratis</strong> en este pedido`;
     const estimatedTotal = Math.max(0, cart.subtotal - cart.couponDiscount + cart.shippingIfDelivery);
 
     app.innerHTML = `

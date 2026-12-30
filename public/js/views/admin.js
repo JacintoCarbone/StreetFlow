@@ -7,17 +7,6 @@ import { closeModal, esc, openModal, toast } from '../ui.js';
 
 const SESSION_KEY = 'sf_admin_token';
 const CATEGORIES = ['Remeras', 'Buzos', 'Hoodies', 'Camperas', 'Joggers', 'Shorts', 'Gorras', 'Zapatillas', 'Accesorios'];
-const CAT_MODEL_MAP = {
-  Remeras: 'tshirt',
-  Buzos: 'crewneck',
-  Hoodies: 'hoodie',
-  Camperas: 'ziphoodie',
-  Joggers: 'jogger',
-  Shorts: 'shorts',
-  Gorras: 'cap',
-  Zapatillas: 'sneaker',
-  Accesorios: 'bag',
-};
 const PALETTES = [
   { name: 'Verde Ácido Street', bg: '#0B0B0C', surface: '#141417', text: '#F4F4F0', accent: '#C6FF00', secondary: '#FF3D7F' },
   { name: 'Rojo Hype', bg: '#0C0B0B', surface: '#171414', text: '#F7F5F2', accent: '#FF2E43', secondary: '#FFC400' },
@@ -202,7 +191,7 @@ export function renderAdmin(app) {
     return true;
   }
 
-  async function saveSettingsPatch(patch, successMsg = 'Cambios guardados ✓') {
+  async function saveSettingsPatch(patch, successMsg = 'Cambios guardados') {
     const res = await apiFetch('/api/admin/settings', { method: 'PUT', body: patch });
     if (res.status === 401) {
       setToken('');
@@ -513,14 +502,14 @@ export function renderAdmin(app) {
         toast('Subiendo logo…', 'info');
         const path = await uploadImageFile(file);
         settings.store.logoUrl = path;
-        const ok = await saveSettingsPatch({ store: { ...settings.store, logoUrl: path } }, 'Logo actualizado ✓');
+        const ok = await saveSettingsPatch({ store: { ...settings.store, logoUrl: path } }, 'Logo actualizado');
         if (ok) renderBrandTab(body);
       } catch (err) {
         toast(err.message, 'error');
       }
     });
     body.querySelector('#btn-clear-logo')?.addEventListener('click', async () => {
-      const ok = await saveSettingsPatch({ store: { ...settings.store, logoUrl: '' } }, 'Volviste al logo de texto ✓');
+      const ok = await saveSettingsPatch({ store: { ...settings.store, logoUrl: '' } }, 'Volviste al logo de texto');
       if (ok) renderBrandTab(body);
     });
 
@@ -544,7 +533,7 @@ export function renderAdmin(app) {
           accent: form.accent.value,
           secondary: form.secondary.value,
         },
-      }, 'Nombre y colores guardados ✓');
+      }, 'Nombre y colores guardados');
       if (ok) {
         document.title = `Panel Admin · ${settings.store.name}`;
         renderDashboard();
@@ -668,7 +657,7 @@ export function renderAdmin(app) {
             titular: form.titular.value.trim(),
           },
         },
-      }, 'Datos de contacto y envíos guardados ✓');
+      }, 'Datos de contacto y envíos guardados');
     });
 
     body.querySelectorAll('[data-cp-toggle]').forEach((cb) => {
@@ -694,7 +683,7 @@ export function renderAdmin(app) {
         return;
       }
       const next = [...coupons.filter((x) => x.code.toUpperCase() !== code), { code, percent, active: true }];
-      await saveSettingsPatch({ commerce: { coupons: next } }, `Cupón ${code} agregado ✓`);
+      await saveSettingsPatch({ commerce: { coupons: next } }, `Cupón ${code} agregado`);
       renderContactTab(body);
     });
   }
@@ -705,7 +694,7 @@ export function renderAdmin(app) {
     const em = settings.commerce?.enabledMethods || {};
     const statusClass = mpStatus.hasAccessToken ? (mp.mode === 'production' ? 'ok' : 'pending') : 'neutral';
     const statusText = mpStatus.hasAccessToken
-      ? (mp.mode === 'production' ? '✓ CONECTADO · COBROS REALES' : '⚡ CONECTADO · PRUEBAS (SANDBOX)')
+      ? (mp.mode === 'production' ? 'CONECTADO · COBROS REALES' : 'CONECTADO · PRUEBAS (SANDBOX)')
       : 'SIN CONFIGURAR · MODO DEMO';
 
     body.innerHTML = `
@@ -792,7 +781,7 @@ export function renderAdmin(app) {
       if (form.mpAccessToken.value.trim()) patch.mpAccessToken = form.mpAccessToken.value.trim();
       if (form.mpWebhookSecret.value.trim()) patch.mpWebhookSecret = form.mpWebhookSecret.value.trim();
       mpTestMsg = null;
-      const ok = await saveSettingsPatch(patch, 'Configuración de Mercado Pago guardada ✓');
+      const ok = await saveSettingsPatch(patch, 'Configuración de Mercado Pago guardada');
       if (ok) renderMpTab(body);
     });
 
@@ -806,10 +795,10 @@ export function renderAdmin(app) {
       if (res.ok && res.data.ok) {
         mpTestMsg = {
           ok: true,
-          text: `✓ Conexión exitosa! Cuenta: ${res.data.nickname || res.data.email} · País: ${res.data.country_id || res.data.site_id} ${res.data.is_test ? '(Usuario de prueba)' : '(Cuenta real)'}`,
+          text: `Conexión exitosa! Cuenta: ${res.data.nickname || res.data.email} · País: ${res.data.country_id || res.data.site_id} ${res.data.is_test ? '(Usuario de prueba)' : '(Cuenta real)'}`,
         };
       } else {
-        mpTestMsg = { ok: false, text: `✕ ${res.data.error || 'No se pudo validar el token.'}` };
+        mpTestMsg = { ok: false, text: `${res.data.error || 'No se pudo validar el token.'}` };
       }
       renderMpTab(body);
     });
@@ -825,7 +814,7 @@ export function renderAdmin(app) {
       body.querySelectorAll('[data-method-key]').forEach((cb) => {
         enabledMethods[cb.dataset.methodKey] = cb.checked;
       });
-      await saveSettingsPatch({ commerce: { enabledMethods } }, 'Medios de pago actualizados ✓');
+      await saveSettingsPatch({ commerce: { enabledMethods } }, 'Medios de pago actualizados');
     });
   }
 
@@ -957,12 +946,11 @@ export function renderAdmin(app) {
     });
   }
 
-  function openProductModal(existing, parentBody) {
+  function openProductModal(existing) {
     const isEdit = Boolean(existing);
     const colorsDraft = isEdit && existing.colors?.length
       ? existing.colors.map((c) => ({ ...c }))
-      : [{ name: 'Negro', hex: '#111111', image: '', thumb: '', print: null }];
-    let printDraft = colorsDraft[0]?.print || '';
+      : [{ name: 'Negro', hex: '#111111', image: '', thumb: '' }];
 
     const html = `
       <form id="prod-modal-form" class="admin-form-stack">
@@ -976,14 +964,9 @@ export function renderAdmin(app) {
           <label class="field">Diseño / colección
             <input type="text" name="design" value="${esc(existing?.design || '')}" placeholder="Ej: Classic Logo" />
           </label>
-          <label class="field">Categoría
+          <label class="field span-2">Categoría
             <select name="category" class="sf-select">
               ${CATEGORIES.map((c) => `<option value="${c}" ${existing?.category === c ? 'selected' : ''}>${c}</option>`).join('')}
-            </select>
-          </label>
-          <label class="field">Modelo 3D
-            <select name="model3d" class="sf-select">
-              ${Object.entries(CAT_MODEL_MAP).map(([c, m]) => `<option value="${m}" ${(existing?.model3d || 'tshirt') === m ? 'selected' : ''}>${c} (${m})</option>`).join('')}
             </select>
           </label>
           <label class="field">Precio ($U) *
@@ -1017,19 +1000,6 @@ export function renderAdmin(app) {
           <div id="prod-colors-list" class="admin-form-stack"></div>
         </div>
 
-        <div class="admin-logo-box">
-          <div>
-            <strong>Estampa PNG para el modelo 3D (opcional)</strong>
-            <p class="muted xs">Si subís el logo en PNG transparente, aparece estampado sobre la prenda del modelo 3D.</p>
-          </div>
-          <div class="admin-inline-actions">
-            <span class="muted xs" id="prod-print-label">${printDraft ? '✓ Estampa cargada' : 'Sin estampa'}</span>
-            <label class="btn btn-outline btn-sm">Subir PNG
-              <input type="file" id="prod-print-file" accept="image/png,image/jpeg,image/webp" hidden />
-            </label>
-          </div>
-        </div>
-
         <div class="admin-save-row">
           <button type="button" class="btn btn-ghost" id="prod-cancel-btn">Cancelar</button>
           <button type="submit" class="btn btn-primary btn-lg">${isEdit ? 'Guardar cambios' : 'Agregar al catálogo'}</button>
@@ -1044,11 +1014,6 @@ export function renderAdmin(app) {
       mountFn: (modalEl) => {
         const form = modalEl.querySelector('#prod-modal-form');
         const colorsList = modalEl.querySelector('#prod-colors-list');
-
-        form.category.addEventListener('change', () => {
-          const m = CAT_MODEL_MAP[form.category.value];
-          if (m) form.model3d.value = m;
-        });
 
         function drawColors() {
           colorsList.innerHTML = colorsDraft.map((c, i) => `
@@ -1076,7 +1041,7 @@ export function renderAdmin(app) {
                 colorsDraft[idx].image = path;
                 colorsDraft[idx].thumb = path;
                 drawColors();
-                toast('Foto subida ✓', 'success');
+                toast('Foto subida', 'success');
               } catch (err) {
                 toast(err.message, 'error');
               }
@@ -1086,20 +1051,8 @@ export function renderAdmin(app) {
         drawColors();
 
         modalEl.querySelector('#btn-add-color').addEventListener('click', () => {
-          colorsDraft.push({ name: 'Blanco', hex: '#F2F2F2', image: '', thumb: '', print: null });
+          colorsDraft.push({ name: 'Blanco', hex: '#F2F2F2', image: '', thumb: '' });
           drawColors();
-        });
-        modalEl.querySelector('#prod-print-file').addEventListener('change', async (e) => {
-          const f = e.target.files?.[0];
-          if (!f) return;
-          try {
-            toast('Subiendo estampa 3D…', 'info');
-            printDraft = await uploadImageFile(f);
-            modalEl.querySelector('#prod-print-label').textContent = '✓ Estampa cargada';
-            toast('Estampa lista ✓', 'success');
-          } catch (err) {
-            toast(err.message, 'error');
-          }
         });
         modalEl.querySelector('#prod-cancel-btn').addEventListener('click', closeModal);
 
@@ -1110,7 +1063,7 @@ export function renderAdmin(app) {
           if (form.tag_nuevo.checked) tags.push('nuevo');
           if (form.tag_oferta.checked) tags.push('oferta');
 
-          const validColors = colorsDraft.filter((c) => c.image).map((c) => ({ ...c, print: printDraft || c.print || null }));
+          const validColors = colorsDraft.filter((c) => c.image);
           if (validColors.length === 0) {
             toast('Subí al menos una foto de la prenda.', 'error');
             return;
@@ -1120,7 +1073,6 @@ export function renderAdmin(app) {
             brand: form.brand.value.trim(),
             design: form.design.value.trim(),
             category: form.category.value,
-            model3d: form.model3d.value,
             price: Number(form.price.value),
             compareAtPrice: form.compareAtPrice.value ? Number(form.compareAtPrice.value) : null,
             sizes: form.sizes.value,
@@ -1128,7 +1080,6 @@ export function renderAdmin(app) {
             description: form.description.value.trim(),
             tags,
             colors: validColors,
-            print: printDraft || null,
           };
           const url = isEdit ? `/api/admin/products/${encodeURIComponent(existing.id)}` : '/api/admin/products';
           const res = await apiFetch(url, { method: isEdit ? 'PUT' : 'POST', body: payload });
@@ -1138,7 +1089,7 @@ export function renderAdmin(app) {
           }
           closeModal();
           await reloadProducts();
-          toast(isEdit ? 'Prenda actualizada ✓' : 'Prenda agregada ✓', 'success');
+          toast(isEdit ? 'Prenda actualizada' : 'Prenda agregada', 'success');
           renderDashboard();
         });
       },
@@ -1175,7 +1126,7 @@ export function renderAdmin(app) {
       });
       if (res.ok) {
         form.reset();
-        toast('Contraseña actualizada ✓', 'success');
+        toast('Contraseña actualizada', 'success');
       } else {
         toast(res.data.error || 'No se pudo cambiar la contraseña.', 'error');
       }

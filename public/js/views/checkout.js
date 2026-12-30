@@ -9,7 +9,7 @@ import {
   validateCard,
 } from '../payments.js';
 import { clearCart, getCartDetailed, saveOrderId } from '../store.js';
-import { esc, toast } from '../ui.js';
+import { esc, icon, toast } from '../ui.js';
 
 export function renderCheckout(app) {
   const cart = getCartDetailed();
@@ -17,7 +17,7 @@ export function renderCheckout(app) {
     app.innerHTML = `
       <section class="section page-section">
         <div class="empty-state">
-          <div class="empty-emoji">🛒</div>
+          <div class="empty-icon">${icon('bag', 38)}</div>
           <h2>Tu carrito está vacío</h2>
           <p class="muted">Agregá al menos una prenda antes de pasar por caja.</p>
           <a href="#/catalogo" class="btn btn-primary btn-lg">Ver catálogo</a>
@@ -197,14 +197,14 @@ export function renderCheckout(app) {
             <label class="radio-card ${formState.shipping.metodo === 'envio' ? 'active' : ''}">
               <input type="radio" name="shipMethod" value="envio" ${formState.shipping.metodo === 'envio' ? 'checked' : ''} />
               <div>
-                <strong>🚚 Envío a domicilio / DAC</strong>
-                <span class="muted small">${cart.subtotal >= STORE_CONFIG.freeShippingFrom ? '¡GRATIS!' : formatPrice(STORE_CONFIG.shippingCost)}</span>
+                <strong class="inline-icon-label">${icon('truck', 16)} Envío a domicilio / DAC</strong>
+                <span class="muted small">${cart.subtotal >= STORE_CONFIG.freeShippingFrom ? 'GRATIS' : formatPrice(STORE_CONFIG.shippingCost)}</span>
               </div>
             </label>
             <label class="radio-card ${formState.shipping.metodo === 'retiro' ? 'active' : ''}">
               <input type="radio" name="shipMethod" value="retiro" ${formState.shipping.metodo === 'retiro' ? 'checked' : ''} />
               <div>
-                <strong>🏪 Retiro en local</strong>
+                <strong class="inline-icon-label">${icon('store', 16)} Retiro en local</strong>
                 <span class="muted small">GRATIS · ${esc(contact.showroomName || 'Showroom Montevideo')}</span>
               </div>
             </label>
@@ -292,9 +292,9 @@ export function renderCheckout(app) {
                 </label>` : ''}
                 <div class="demo-hint-box">
                   <strong>Tarjetas de prueba (demo):</strong>
-                  <div>✓ Aprobada: <code>4111 1111 1111 1111</code></div>
-                  <div>✕ Sin fondos: <code>4000 0000 0000 0002</code></div>
-                  <div>✕ Vencida: <code>4111 1111 1111 0069</code></div>
+                  <div>Aprobada: <code>4111 1111 1111 1111</code></div>
+                  <div>Sin fondos: <code>4000 0000 0000 0002</code></div>
+                  <div>Vencida: <code>4111 1111 1111 0069</code></div>
                 </div>
               </div>
             </div>
@@ -302,7 +302,7 @@ export function renderCheckout(app) {
 
           ${formState.payment.metodo === 'mercadopago' ? `
             <div class="info-box mp-box">
-              <h4>Mercado Pago Uruguay ${mpCfg.configured ? (mpCfg.mode === 'production' ? '· Cobro Real ✓' : '· Modo Pruebas (Sandbox)') : '· Modo Demo'}</h4>
+              <h4>Mercado Pago Uruguay ${mpCfg.configured ? (mpCfg.mode === 'production' ? '· Cobro Real' : '· Modo Pruebas (Sandbox)') : '· Modo Demo'}</h4>
               ${mpCfg.configured
                 ? `<p>Al confirmar tu compra te vamos a redirigir de forma segura a <strong>Mercado Pago</strong> para abonar con débito, crédito (Visa, Master, OCA, Creditel, Líder), cuotas, dinero en cuenta, Abitab o Redpagos.</p>`
                 : `<p>Todavía no cargaste tu Access Token de Mercado Pago, por eso funciona en modo demo. Podés activarlo cuando quieras desde el <a href="#/admin" class="link-btn">Panel Admin → Mercado Pago</a>.</p>`}

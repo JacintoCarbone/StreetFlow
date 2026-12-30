@@ -74,8 +74,8 @@ DEFAULT_SETTINGS = {
         "heroSticker": "DROP 2026 · URUGUAY",
         "heroTitle": "Tu estilo.",
         "heroTitleAccent": "En la calle.",
-        "heroSubtitle": "Explorá prendas urbanas filtrando por marca, color o talle. Probá cada prenda en modelos 3D reales antes de sumarla al carrito.",
-        "marqueeText": "NUEVOS DROPS ✦ ENVÍOS A TODO URUGUAY ✦ 3 CUOTAS SIN INTERÉS ✦ 10% OFF TRANSFERENCIA ✦ ABITAB / REDPAGOS ✦ CUPÓN STREET10",
+        "heroSubtitle": "Explorá prendas urbanas filtrando por marca, color o talle. Combiná remeras, hoodies, joggers y camperas con envíos a todo Uruguay.",
+        "marqueeText": "NUEVOS DROPS · ENVÍOS A TODO URUGUAY · 3 CUOTAS SIN INTERÉS · 10% OFF TRANSFERENCIA · ABITAB / REDPAGOS · CUPÓN STREET10",
     },
     "theme": {
         "bg": "#0B0B0C",
@@ -1119,9 +1119,9 @@ def _render_spa_html(base_url: str, path: str) -> bytes:
     settings = load_settings()
     store = settings.get("store") or {}
     store_name = str(store.get("name") or "STREETFLOW").strip()
-    tagline = str(store.get("heroSubtitle") or store.get("tagline") or "Indumentaria urbana & modelos 3D reales en Uruguay.").strip()
+    tagline = str(store.get("heroSubtitle") or store.get("tagline") or "Indumentaria urbana y drops seleccionados en Uruguay.").strip()
 
-    og_title = f"{store_name} — Indumentaria Urbana & 3D"
+    og_title = f"{store_name} — Indumentaria Urbana"
     og_desc = tagline[:200]
     og_type = "website"
     og_url = f"{base_url}{path}" if path and path != "/" else f"{base_url}/"

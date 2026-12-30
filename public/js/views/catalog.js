@@ -1,7 +1,7 @@
 // Vista Catálogo: búsqueda instantánea, filtros (categoría, marca, color, talle, precio, oferta), orden, chips activos, paginación 12
 import { formatPrice } from '../config.js';
 import { normalizeText, state } from '../store.js';
-import { bindProductCardEvents, esc, renderProductCard } from '../ui.js';
+import { bindProductCardEvents, esc, icon, renderProductCard } from '../ui.js';
 
 const PAGE_SIZE = 12;
 
@@ -145,7 +145,7 @@ export function renderCatalog(app, initialParams) {
         <aside class="filters-panel" id="filters-panel" aria-label="Filtros de búsqueda">
           <div class="filters-mobile-head">
             <h3>Filtros</h3>
-            <button type="button" class="icon-btn" id="btn-close-filters" aria-label="Cerrar filtros">✕</button>
+            <button type="button" class="icon-btn" id="btn-close-filters" aria-label="Cerrar filtros">${icon('x', 18)}</button>
           </div>
 
           <details open class="filter-group">
@@ -273,7 +273,7 @@ export function renderCatalog(app, initialParams) {
     }
     box.innerHTML = `
       ${chips.map((c) => `
-        <button type="button" class="chip" data-clear-key="${c.key}">${esc(c.label)} <span aria-hidden="true">✕</span></button>
+        <button type="button" class="chip" data-clear-key="${c.key}">${esc(c.label)} ${icon('x', 12)}</button>
       `).join('')}
       <button type="button" class="chip chip-clear" id="chip-clear-all">Limpiar todo</button>
     `;
@@ -348,7 +348,7 @@ export function renderCatalog(app, initialParams) {
     if (matched.length === 0) {
       grid.innerHTML = `
         <div class="empty-state grid-span-all">
-          <div class="empty-emoji">🔍</div>
+          <div class="empty-icon">${icon('search', 36)}</div>
           <h3>No encontramos nada con esos filtros</h3>
           <p class="muted">Probá sacando algún filtro o buscando otro término.</p>
           <button type="button" class="btn btn-primary" id="empty-clear-btn">Limpiar filtros</button>

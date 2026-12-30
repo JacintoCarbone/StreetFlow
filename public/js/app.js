@@ -1,7 +1,7 @@
 // Router principal SPA por hash y wiring global de StreetFlow
 import { applySiteSettings, getStoreName, syncServerConfig } from './config.js';
 import { cartCount, loadProducts, subscribe } from './store.js';
-import { closeCartDrawer, closeModal, esc, openCartDrawer, openMyOrdersModal, renderCartDrawer } from './ui.js';
+import { closeCartDrawer, closeModal, esc, icon, openCartDrawer, openMyOrdersModal, renderCartDrawer } from './ui.js';
 import { renderHome } from './views/home.js';
 import { renderCatalog } from './views/catalog.js';
 import { renderProduct } from './views/product.js';
@@ -110,7 +110,7 @@ async function route() {
   }
 
   if (path === '/') {
-    document.title = `${storeName} — Indumentaria Urbana & 3D`;
+    document.title = `${storeName} — Indumentaria Urbana`;
     currentCleanup = renderHome(app);
   } else if (path === '/catalogo') {
     document.title = `Catálogo · ${storeName}`;
@@ -139,7 +139,7 @@ async function route() {
     app.innerHTML = `
       <section class="section page-section">
         <div class="empty-state">
-          <div class="empty-emoji">🚧</div>
+          <div class="empty-icon">${icon('compass', 38)}</div>
           <h2>Página no encontrada</h2>
           <p class="muted">No encontramos la sección que buscabas.</p>
           <a href="#/" class="btn btn-primary">Volver al inicio</a>

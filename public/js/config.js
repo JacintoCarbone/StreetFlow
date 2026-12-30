@@ -34,8 +34,8 @@ export const SITE_SETTINGS = {
     heroSticker: 'DROP 2026 · URUGUAY',
     heroTitle: 'Tu estilo.',
     heroTitleAccent: 'En la calle.',
-    heroSubtitle: 'Explorá prendas urbanas filtrando por marca, color o talle. Probá cada prenda en modelos 3D reales antes de sumarla al carrito.',
-    marqueeText: 'NUEVOS DROPS ✦ ENVÍOS A TODO URUGUAY ✦ 3 CUOTAS SIN INTERÉS ✦ 10% OFF TRANSFERENCIA ✦ ABITAB / REDPAGOS ✦ CUPÓN STREET10',
+    heroSubtitle: 'Explorá prendas urbanas filtrando por marca, color o talle. Combiná remeras, hoodies, joggers y camperas con envíos a todo Uruguay.',
+    marqueeText: 'NUEVOS DROPS · ENVÍOS A TODO URUGUAY · 3 CUOTAS SIN INTERÉS · 10% OFF TRANSFERENCIA · ABITAB / REDPAGOS · CUPÓN STREET10',
   },
   theme: {
     bg: '#0B0B0C',
@@ -211,11 +211,11 @@ export function applySiteSettings() {
   if (pillEl) {
     const mp = SITE_SETTINGS.mercadopago || {};
     if (mp.configured && mp.mode === 'production') {
-      pillEl.textContent = '✓ Pagos reales · Mercado Pago Uruguay';
+      pillEl.textContent = 'Pagos reales · Mercado Pago Uruguay';
     } else if (mp.configured) {
-      pillEl.textContent = '⚡ Mercado Pago Sandbox (pruebas)';
+      pillEl.textContent = 'Mercado Pago Sandbox (pruebas)';
     } else {
-      pillEl.textContent = '⚡ Modo tienda local demo · Pagos simulados';
+      pillEl.textContent = 'Modo tienda local demo · Pagos simulados';
     }
   }
 
@@ -246,7 +246,7 @@ export function applySiteSettings() {
       <span>Envío gratis desde ${formatPrice(com.freeShippingFrom ?? 4500)}</span>
       ${com.transferDiscountPct > 0 ? `<span>${com.transferDiscountPct}% OFF transferencia</span>` : ''}
       ${firstCoupon ? `<span>Cupón: <strong>${escapeAttr(firstCoupon.code)}</strong> (−${firstCoupon.percent}%)</span>` : ''}
-      <a href="#/admin" class="footer-admin-link">⚙ Panel Admin</a>
+      <a href="#/admin" class="footer-admin-link">Panel Admin</a>
     `;
   }
 

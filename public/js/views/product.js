@@ -1,7 +1,7 @@
-// Vista Producto: galería con zoom + toggle Fotos/3D, selector color (recolorea 3D en vivo), talle, guía de talles, stock, compartir, relacionados
+// Vista Producto: galería con zoom + lightbox fullscreen, selector color, talle, stock, guía de talles, compartir, relacionados
 import { SITE_SETTINGS, STORE_CONFIG, formatPrice, getStoreName, whatsappUrl } from '../config.js';
 import { addToCart, getProduct, state } from '../store.js';
-import { bindProductCardEvents, esc, openCartDrawer, openSizeGuideModal, renderProductCard, toast } from '../ui.js';
+import { bindProductCardEvents, esc, icon, openCartDrawer, openModal, openSizeGuideModal, renderProductCard, toast } from '../ui.js';
 
 export function renderProduct(app, id) {
   const product = getProduct(id);
@@ -9,7 +9,7 @@ export function renderProduct(app, id) {
     app.innerHTML = `
       <section class="section page-section">
         <div class="empty-state">
-          <div class="empty-emoji">😕</div>
+          <div class="empty-icon">${icon('search', 36)}</div>
           <h2>Producto no encontrado</h2>
           <p class="muted">Puede que este artículo ya no esté disponible.</p>
           <a href="#/catalogo" class="btn btn-primary">Volver al catálogo</a>
@@ -20,7 +20,7 @@ export function renderProduct(app, id) {
 
   document.title = `${product.name} · ${getStoreName()}`;
 
-  const images = product.images && product.images.length > 0 ? product.images : [product.thumb];
+  const images = product.images && product.images.length > 0 ? [...product.images] : [product.thumb];
   const colors = product.colors && product.colors.length > 0 ? product.colors : [{ name: 'Negro', hex: '#111111' }];
   const sizes = product.sizes && product.sizes.length > 0 ? product.sizes : ['Único'];
   const stockMap = product.stock && typeof product.stock === 'object' ? product.stock : null;
@@ -30,12 +30,7 @@ export function renderProduct(app, id) {
   let selectedColor = colors[0];
   let selectedSize = availableSizes.length === 1 ? availableSizes[0] : '';
   let qty = 1;
-  let mode = 'photos';
   let activeImg = 0;
-  let viewerHandle = null;
-  let selectedGender = 'male';
-  let fullSet = false;
-  let disposed = false;
 
   const sameDesign = state.products.filter((p) => p.id !== product.id && product.designId && p.designId === product.designId);
   const sameBrand = state.products.filter((p) => p.id !== product.id && (!product.designId || p.designId !== product.designId) && p.brand === product.brand);
@@ -61,16 +56,14 @@ export function renderProduct(app, id) {
       </nav>
 
       <div class="pd-grid">
-        <!-- Media: Fotos / 3D -->
+        <!-- Media: Galería + zoom + pantalla completa -->
         <div class="pd-media">
-          <div class="pd-mode-toggle" role="tablist">
-            <button type="button" class="mode-btn active" data-mode="photos" role="tab" aria-selected="true">Fotos</button>
-            <button type="button" class="mode-btn" data-mode="3d" role="tab" aria-selected="false">Vista 3D ✦</button>
-          </div>
-
           <div class="pd-stage" id="pd-photo-stage">
             <div class="pd-zoom-box" id="pd-zoom-box">
               <img id="pd-main-img" src="${esc(images[0])}" alt="${esc(product.name)}" />
+              <button type="button" class="pd-expand-btn" id="pd-expand-btn" aria-label="Ampliar imagen" title="Ver en pantalla completa">
+                ${icon('expand', 16)}
+              </button>
             </div>
             ${images.length > 1 ? `
               <div class="pd-thumbs">
@@ -80,19 +73,6 @@ export function renderProduct(app, id) {
                   </button>
                 `).join('')}
               </div>` : ''}
-          </div>
-
-          <div class="pd-stage viewer-stage" id="pd-3d-stage" hidden>
-            <div class="viewer-controls-bar" role="group" aria-label="Opciones del modelo 3D">
-              <div class="viewer-seg">
-                <button type="button" class="viewer-ctrl-btn active" data-gender="male">Hombre</button>
-                <button type="button" class="viewer-ctrl-btn" data-gender="female">Mujer</button>
-              </div>
-              <button type="button" class="viewer-toggle-btn" id="pd-3d-fullset" aria-pressed="false">Conjunto completo</button>
-            </div>
-            <div class="viewer-loading">Cargando modelo 3D…</div>
-            <span class="viewer-hint">Arrastrá para girar · Rueda para zoom</span>
-            <button type="button" class="viewer-reset-btn" id="pd-3d-reset" title="Centrar vista">↺</button>
           </div>
         </div>
 
@@ -164,14 +144,14 @@ export function renderProduct(app, id) {
           </div>
 
           <div class="pd-secondary-actions">
-            ${hasWhatsapp ? `<button type="button" class="btn btn-ghost btn-sm" id="pd-wa-btn">💬 Consultar por WhatsApp</button>` : ''}
-            <button type="button" class="btn btn-ghost btn-sm" id="pd-share-btn">↗ Compartir prenda</button>
+            ${hasWhatsapp ? `<button type="button" class="btn btn-ghost btn-sm" id="pd-wa-btn">${icon('message', 15)} Consultar por WhatsApp</button>` : ''}
+            <button type="button" class="btn btn-ghost btn-sm" id="pd-share-btn">${icon('share', 15)} Compartir prenda</button>
           </div>
 
           <div class="pd-perks">
-            <div>🚚 Envío gratis desde ${formatPrice(STORE_CONFIG.freeShippingFrom)}</div>
-            <div>🏪 Retiro sin cargo en ${esc(showroomName)}</div>
-            <div>🔄 Cambios de talle por 30 días</div>
+            <div class="pd-perk-row">${icon('truck', 16)}<span>Envío gratis desde ${formatPrice(STORE_CONFIG.freeShippingFrom)}</span></div>
+            <div class="pd-perk-row">${icon('store', 16)}<span>Retiro sin cargo en ${esc(showroomName)}</span></div>
+            <div class="pd-perk-row">${icon('refresh', 16)}<span>Cambios de talle por 30 días</span></div>
           </div>
         </div>
       </div>
@@ -210,6 +190,16 @@ export function renderProduct(app, id) {
     });
   }
 
+  // Lightbox pantalla completa
+  app.querySelector('#pd-expand-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openModal({
+      title: `${product.name} · ${selectedColor.name}`,
+      wide: true,
+      content: `<div class="lightbox-wrap"><img src="${esc(mainImg?.src || images[activeImg])}" alt="${esc(product.name)}" /></div>`,
+    });
+  });
+
   // Miniaturas
   app.querySelectorAll('[data-thumb-idx]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -220,62 +210,7 @@ export function renderProduct(app, id) {
     });
   });
 
-  // Toggle Fotos / 3D
-  const photoStage = app.querySelector('#pd-photo-stage');
-  const stage3d = app.querySelector('#pd-3d-stage');
-  app.querySelectorAll('.mode-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const nextMode = btn.dataset.mode;
-      if (nextMode === mode) return;
-      mode = nextMode;
-      app.querySelectorAll('.mode-btn').forEach((b) => {
-        const active = b.dataset.mode === mode;
-        b.classList.toggle('active', active);
-        b.setAttribute('aria-selected', String(active));
-      });
-      if (mode === '3d') {
-        photoStage.hidden = true;
-        stage3d.hidden = false;
-        if (!viewerHandle) {
-          import('../three/viewer.js').then(({ mountViewer }) => {
-            if (disposed || mode !== '3d') return;
-            viewerHandle = mountViewer(stage3d, {
-              type: product.model3d || 'tshirt',
-              color: selectedColor.hex,
-              brand: product.brand,
-              print: selectedColor.print || null,
-              gender: selectedGender,
-              fullSet,
-            });
-          }).catch(() => {
-            stage3d.innerHTML = `<div class="viewer-loading">No se pudo iniciar el visor 3D.</div>`;
-          });
-        }
-      } else {
-        stage3d.hidden = true;
-        photoStage.hidden = false;
-      }
-    });
-  });
-
-  app.querySelector('#pd-3d-reset')?.addEventListener('click', () => viewerHandle?.resetCamera());
-
-  // Controles Hombre/Mujer y Conjunto completo
-  app.querySelectorAll('#pd-3d-stage [data-gender]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      selectedGender = btn.dataset.gender;
-      app.querySelectorAll('#pd-3d-stage [data-gender]').forEach((b) => b.classList.toggle('active', b === btn));
-      viewerHandle?.setGender(selectedGender);
-    });
-  });
-  app.querySelector('#pd-3d-fullset')?.addEventListener('click', (e) => {
-    fullSet = !fullSet;
-    e.currentTarget.classList.toggle('active', fullSet);
-    e.currentTarget.setAttribute('aria-pressed', String(fullSet));
-    viewerHandle?.setFullSet(fullSet);
-  });
-
-  // Color (cambia foto principal, miniatura activa y estampa/color 3D en vivo)
+  // Color (cambia foto principal y miniatura activa)
   app.querySelectorAll('[data-color-idx]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.colorIdx);
@@ -286,11 +221,11 @@ export function renderProduct(app, id) {
       if (selectedColor.image && mainImg) {
         mainImg.src = selectedColor.image;
         const matchIdx = images.indexOf(selectedColor.image);
+        if (matchIdx >= 0) activeImg = matchIdx;
         app.querySelectorAll('[data-thumb-idx]').forEach((b) => {
           b.classList.toggle('active', Number(b.dataset.thumbIdx) === matchIdx);
         });
       }
-      // Actualizar miniaturas si el color tiene su propia sheet
       if (selectedColor.sheet) {
         const lastThumb = app.querySelector(`[data-thumb-idx="${images.length - 1}"] img`);
         if (lastThumb && images.length > colors.length) {
@@ -298,7 +233,6 @@ export function renderProduct(app, id) {
           images[images.length - 1] = selectedColor.sheet;
         }
       }
-      viewerHandle?.setColor(selectedColor.hex, selectedColor.print || null);
     });
   });
 
@@ -311,7 +245,7 @@ export function renderProduct(app, id) {
     if (!stockHint) return;
     const avail = selectedSize ? getSizeStock(selectedSize) : null;
     if (avail !== null && avail > 0 && avail <= 3) {
-      stockHint.textContent = avail === 1 ? '🔥 ¡Última unidad en este talle!' : `🔥 ¡Últimas ${avail} unidades en este talle!`;
+      stockHint.textContent = avail === 1 ? 'Última unidad disponible en este talle.' : `Últimas ${avail} unidades disponibles en este talle.`;
       stockHint.hidden = false;
     } else {
       stockHint.hidden = true;
@@ -396,15 +330,11 @@ export function renderProduct(app, id) {
     }
     try {
       await navigator.clipboard.writeText(shareUrl);
-      toast('Enlace copiado para compartir ✓', 'success');
+      toast('Enlace copiado para compartir', 'success');
     } catch {
       toast(shareUrl, 'info');
     }
   });
 
-  return () => {
-    disposed = true;
-    viewerHandle?.dispose();
-    viewerHandle = null;
-  };
+  return null;
 }

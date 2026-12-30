@@ -1,8 +1,36 @@
-// Utilidades de UI: escape HTML, toasts, modal, drawer de carrito, visor 3D modal, guía de talles
-import { formatPrice } from './config.js';
+// Utilidades de UI: iconos SVG minimalistas, escape HTML, toasts, modal, drawer de carrito, vista rápida, guía de talles
+import { STORE_CONFIG, formatPrice } from './config.js';
 import { addToCart, getCartDetailed, getOrderEntries, removeFromCart, updateCartQty } from './store.js';
 
 let currentModalCleanup = null;
+
+const SVG_PATHS = {
+  truck: '<path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+  creditCard: '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
+  layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  store: '<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/>',
+  compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+  eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  expand: '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>',
+  message: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  sliders: '<line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/>',
+};
+
+export function icon(name, size = 18, className = '') {
+  const path = SVG_PATHS[name] || '';
+  const cls = className ? ` class="sf-icon ${className}"` : ' class="sf-icon"';
+  return `<svg${cls} width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+}
 
 function isSizeOutOfStock(product, size) {
   const s = product?.stock;
@@ -117,7 +145,7 @@ export function renderCartDrawer() {
   if (cart.items.length === 0) {
     body.innerHTML = `
       <div class="empty-state compact">
-        <div class="empty-emoji">🛒</div>
+        <div class="empty-icon">${icon('bag', 34)}</div>
         <p>Tu carrito está vacío.</p>
         <a href="#/catalogo" class="btn btn-primary" data-close-drawer>Explorar catálogo</a>
       </div>`;
@@ -127,7 +155,7 @@ export function renderCartDrawer() {
 
   const shippingMsg = cart.freeShippingRemaining > 0
     ? `Te faltan <strong>${formatPrice(cart.freeShippingRemaining)}</strong> para envío gratis`
-    : `🎉 ¡Tenés <strong>envío gratis</strong>!`;
+    : `Tenés <strong>envío gratis</strong> en este pedido`;
 
   body.innerHTML = `
     <div class="shipping-progress-box">
@@ -195,135 +223,131 @@ export function renderCartDrawer() {
   );
 }
 
-export function open3DViewerModal(product, initialColorHex = null) {
+export function openQuickViewModal(product) {
   if (!product) return;
-  const startObj = (product.colors || []).find((c) => c.hex === initialColorHex) || product.colors?.[0] || { name: 'Negro', hex: '#111111', print: null };
-  const startColor = startObj.hex;
-  const colorsHtml = (product.colors || []).map((c) => `
-    <button type="button" class="swatch-btn ${c.hex === startColor ? 'active' : ''}"
-      data-color-hex="${esc(c.hex)}" data-color-name="${esc(c.name)}" data-color-print="${esc(c.print || '')}"
-      title="${esc(c.name)}" aria-label="Color ${esc(c.name)}"
+  const colors = product.colors?.length ? product.colors : [{ name: 'Negro', hex: '#111111', image: product.thumb }];
+  const startObj = colors[0];
+  const images = product.images?.length ? product.images : [product.thumb];
+  const transferPct = Number(STORE_CONFIG.transferDiscountPct || 0);
+  const transferPrice = Math.round((product.price || 0) * (1 - transferPct / 100));
+
+  const colorsHtml = colors.map((c, idx) => `
+    <button type="button" class="swatch-btn ${idx === 0 ? 'active' : ''}"
+      data-color-idx="${idx}" title="${esc(c.name)}" aria-label="Color ${esc(c.name)}"
       style="--swatch:${esc(c.hex)}"></button>
   `).join('');
 
+  const sizes = product.sizes || ['Único'];
+  const firstAvail = sizes.find((sz) => !isSizeOutOfStock(product, sz)) || '';
+
   const html = `
-    <div class="viewer-modal-grid">
-      <div class="viewer-stage" id="modal-3d-stage">
-        <div class="viewer-controls-bar" role="group" aria-label="Opciones del modelo 3D">
-          <div class="viewer-seg">
-            <button type="button" class="viewer-ctrl-btn active" data-gender="male">Hombre</button>
-            <button type="button" class="viewer-ctrl-btn" data-gender="female">Mujer</button>
-          </div>
-          <button type="button" class="viewer-toggle-btn" id="modal-3d-fullset" aria-pressed="false">Conjunto completo</button>
+    <div class="qv-modal-grid">
+      <div class="qv-media">
+        <div class="qv-main-wrap">
+          <img id="qv-main-img" src="${esc(startObj.image || images[0])}" alt="${esc(product.name)}" />
         </div>
-        <div class="viewer-loading">Cargando modelo 3D…</div>
-        <span class="viewer-hint">Arrastrá para girar · Rueda para zoom</span>
+        ${images.length > 1 ? `
+          <div class="qv-thumbs">
+            ${images.map((src, i) => `
+              <button type="button" class="pd-thumb ${i === 0 ? 'active' : ''}" data-qv-thumb="${i}">
+                <img src="${esc(src)}" alt="Vista ${i + 1}" />
+              </button>
+            `).join('')}
+          </div>` : ''}
       </div>
       <div class="viewer-meta">
-        <span class="badge badge-brand">${esc(product.brand)}</span>
+        <div class="pd-badges">
+          <span class="badge badge-brand">${esc(product.brand)}</span>
+          <span class="badge badge-cat">${esc(product.category)}</span>
+        </div>
         <h4>${esc(product.name)}</h4>
         <div class="viewer-price">${formatPrice(product.price)}</div>
-        <p class="muted">Modelo 3D de referencia (Hombre / Mujer) para ver calce y caída de la prenda (<strong>${esc(product.category)}</strong>).</p>
-        <div class="swatch-row">${colorsHtml}</div>
-        <p class="muted small">Seleccioná tu talle:</p>
-        <div class="size-pills" id="modal-3d-sizes">
-          ${(product.sizes || ['Único']).map((s) => {
-            const oos = isSizeOutOfStock(product, s);
-            const isFirstAvail = !oos && s === ((product.sizes || ['Único']).find((sz) => !isSizeOutOfStock(product, sz)) || '');
-            return `<button type="button" class="size-pill ${isFirstAvail ? 'active' : ''} ${oos ? 'out-of-stock' : ''}" data-size="${esc(s)}" ${oos ? 'disabled title="Sin stock"' : ''}>${esc(s)}</button>`;
-          }).join('')}
+        ${transferPct > 0 ? `<div class="muted small"><strong>${formatPrice(transferPrice)}</strong> por transferencia (−${transferPct}%)</div>` : ''}
+        <p class="muted small">${esc(product.description || `${product.category} urbana de ${product.brand}.`)}</p>
+        <div>
+          <p class="muted small" style="margin:0 0 6px">Color: <strong id="qv-color-label">${esc(startObj.name)}</strong></p>
+          <div class="swatch-row">${colorsHtml}</div>
+        </div>
+        <div>
+          <p class="muted small" style="margin:0 0 6px">Seleccioná tu talle:</p>
+          <div class="size-pills" id="qv-sizes">
+            ${sizes.map((s) => {
+              const oos = isSizeOutOfStock(product, s);
+              return `<button type="button" class="size-pill ${s === firstAvail ? 'active' : ''} ${oos ? 'out-of-stock' : ''}" data-size="${esc(s)}" ${oos ? 'disabled title="Sin stock"' : ''}>${esc(s)}</button>`;
+            }).join('')}
+          </div>
         </div>
         <div class="viewer-modal-actions">
-          <button type="button" class="btn btn-primary btn-block" id="modal-3d-add">Agregar al carrito</button>
-          <a href="#/producto/${esc(product.id)}" class="btn btn-ghost btn-block" id="modal-3d-detail">Ver ficha completa</a>
+          <button type="button" class="btn btn-primary btn-block" id="qv-add">Agregar al carrito</button>
+          <a href="#/producto/${esc(product.id)}" class="btn btn-ghost btn-block" id="qv-detail">Ver ficha completa</a>
         </div>
       </div>
     </div>
   `;
 
-  let viewerHandle = null;
-  let selectedHex = startColor;
-  let selectedColorName = startObj.name || 'Negro';
-  let selectedPrint = startObj.print || null;
-  let selectedSize = (product.sizes || ['Único']).find((sz) => !isSizeOutOfStock(product, sz)) || '';
-  let selectedGender = 'male';
-  let fullSet = false;
+  let selectedColor = startObj;
+  let selectedSize = firstAvail;
 
   openModal({
-    title: `Vista 3D · ${product.brand}`,
+    title: `Vista rápida · ${product.brand}`,
     content: html,
     wide: true,
     mountFn: (container) => {
-      const stage = container.querySelector('#modal-3d-stage');
-      let cancelled = false;
+      const mainImg = container.querySelector('#qv-main-img');
+      const colorLabel = container.querySelector('#qv-color-label');
 
-      import('./three/viewer.js').then(({ mountViewer }) => {
-        if (cancelled) return;
-        viewerHandle = mountViewer(stage, {
-          type: product.model3d || 'tshirt',
-          color: selectedHex,
-          brand: product.brand,
-          print: selectedPrint,
-          gender: selectedGender,
-          fullSet,
-        });
-      }).catch((err) => {
-        console.error('Error cargando visor 3D:', err);
-        stage.innerHTML = `<div class="viewer-loading">No se pudo iniciar WebGL en este navegador.</div>`;
-      });
-
-      container.querySelectorAll('[data-gender]').forEach((btn) => {
+      container.querySelectorAll('[data-qv-thumb]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          selectedGender = btn.dataset.gender;
-          container.querySelectorAll('[data-gender]').forEach((b) => b.classList.toggle('active', b === btn));
-          viewerHandle?.setGender(selectedGender);
-        });
-      });
-
-      container.querySelector('#modal-3d-fullset')?.addEventListener('click', (e) => {
-        fullSet = !fullSet;
-        e.currentTarget.classList.toggle('active', fullSet);
-        e.currentTarget.setAttribute('aria-pressed', String(fullSet));
-        viewerHandle?.setFullSet(fullSet);
-      });
-
-      container.querySelectorAll('.swatch-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          container.querySelectorAll('.swatch-btn').forEach((b) => b.classList.remove('active'));
+          const idx = Number(btn.dataset.qvThumb);
+          if (mainImg && images[idx]) mainImg.src = images[idx];
+          container.querySelectorAll('[data-qv-thumb]').forEach((b) => b.classList.remove('active'));
           btn.classList.add('active');
-          selectedHex = btn.dataset.colorHex;
-          selectedColorName = btn.dataset.colorName;
-          selectedPrint = btn.dataset.colorPrint || null;
-          viewerHandle?.setColor(selectedHex, selectedPrint);
         });
       });
 
-      container.querySelectorAll('#modal-3d-sizes .size-pill').forEach((btn) => {
+      container.querySelectorAll('[data-color-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.colorIdx);
+          selectedColor = colors[idx] || startObj;
+          if (colorLabel) colorLabel.textContent = selectedColor.name;
+          container.querySelectorAll('[data-color-idx]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          if (selectedColor.image && mainImg) {
+            mainImg.src = selectedColor.image;
+            const matchIdx = images.indexOf(selectedColor.image);
+            container.querySelectorAll('[data-qv-thumb]').forEach((b) => {
+              b.classList.toggle('active', Number(b.dataset.qvThumb) === matchIdx);
+            });
+          }
+        });
+      });
+
+      container.querySelectorAll('#qv-sizes .size-pill').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (btn.disabled) return;
-          container.querySelectorAll('#modal-3d-sizes .size-pill').forEach((b) => b.classList.remove('active'));
+          container.querySelectorAll('#qv-sizes .size-pill').forEach((b) => b.classList.remove('active'));
           btn.classList.add('active');
           selectedSize = btn.dataset.size;
         });
       });
 
-      container.querySelector('#modal-3d-add')?.addEventListener('click', () => {
+      container.querySelector('#qv-add')?.addEventListener('click', () => {
         if (!selectedSize) {
           toast('Sin stock disponible en los talles de esta prenda', 'error');
           return;
         }
-        const ok = addToCart({ id: product.id, color: selectedColorName, colorHex: selectedHex, size: selectedSize, qty: 1 });
+        const ok = addToCart({
+          id: product.id,
+          color: selectedColor.name,
+          colorHex: selectedColor.hex,
+          size: selectedSize,
+          qty: 1,
+        });
         if (ok) toast(`Agregaste ${product.name} (${selectedSize}) al carrito`, 'success');
         else toast('Sin stock disponible para ese talle', 'error');
       });
 
-      container.querySelector('#modal-3d-detail')?.addEventListener('click', closeModal);
-
-      return () => {
-        cancelled = true;
-        viewerHandle?.dispose();
-        viewerHandle = null;
-      };
+      container.querySelector('#qv-detail')?.addEventListener('click', closeModal);
     },
   });
 }
@@ -366,7 +390,7 @@ export function openMyOrdersModal() {
   if (entries.length === 0) {
     openModal({
       title: 'Mis pedidos',
-      content: `<div class="empty-state compact"><p>Todavía no realizaste pedidos desde este navegador.</p><a href="#/catalogo" class="btn btn-primary" id="orders-go-cat">Ver catálogo</a></div>`,
+      content: `<div class="empty-state compact"><div class="empty-icon">${icon('receipt', 32)}</div><p>Todavía no realizaste pedidos desde este navegador.</p><a href="#/catalogo" class="btn btn-primary" id="orders-go-cat">Ver catálogo</a></div>`,
       mountFn: (el) => {
         el.querySelector('#orders-go-cat')?.addEventListener('click', closeModal);
       },
@@ -420,7 +444,7 @@ export function renderProductCard(product, { showSecondImage = true } = {}) {
           ${badges.join('')}
         </div>
         <div class="card-float-actions">
-          <button type="button" class="card-icon-btn btn-view-3d" data-view-3d="${esc(product.id)}" title="Ver en 3D" aria-label="Ver ${esc(product.name)} en 3D">3D</button>
+          <button type="button" class="card-icon-btn btn-quick-view" data-quick-view="${esc(product.id)}" title="Vista rápida" aria-label="Vista rápida de ${esc(product.name)}">${icon('eye', 17)}</button>
           <button type="button" class="card-icon-btn btn-quick-add" data-quick-add="${esc(product.id)}" title="Agregar rápido" aria-label="Agregar ${esc(product.name)} al carrito">+</button>
         </div>
         <div class="quick-size-popover" hidden data-popover-for="${esc(product.id)}">
@@ -451,14 +475,14 @@ export function bindProductCardEvents(root) {
   if (!root) return;
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-  root.querySelectorAll('[data-view-3d]').forEach((btn) => {
+  root.querySelectorAll('[data-quick-view]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const id = btn.dataset.view3d;
+      const id = btn.dataset.quickView;
       import('./store.js').then(({ getProduct }) => {
         const p = getProduct(id);
-        if (p) open3DViewerModal(p);
+        if (p) openQuickViewModal(p);
       });
     });
   });

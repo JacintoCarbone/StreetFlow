@@ -1,7 +1,7 @@
 // Vista Confirmación de Pedido (#/pedido/<id>) con confeti CSS simple
 import { SITE_SETTINGS, formatPrice, getStoreName, whatsappUrl } from '../config.js';
 import { getOrderToken, saveOrderId } from '../store.js';
-import { esc } from '../ui.js';
+import { esc, icon } from '../ui.js';
 
 export function renderOrder(app, orderId, params = null) {
   app.innerHTML = `<div class="app-loader"><div class="loader-ring"></div><span>Buscando tu pedido…</span></div>`;
@@ -34,13 +34,21 @@ export function renderOrder(app, orderId, params = null) {
       const isRejected = order.estado === 'rechazado' || order.estado === 'cancelado';
       const isRealMp = order.provider === 'mercadopago';
       const statusLabel = {
-        aprobado: isRealMp ? '✓ PAGO APROBADO · MERCADO PAGO' : '✓ PAGO APROBADO (DEMO)',
-        pendiente: isRealMp ? '⏳ PAGO PENDIENTE · MERCADO PAGO' : '⏳ PAGO PENDIENTE',
-        enviado: '🚚 PEDIDO ENVIADO',
-        entregado: '✓ PEDIDO ENTREGADO',
-        rechazado: '✕ PAGO RECHAZADO',
-        cancelado: '✕ PEDIDO CANCELADO',
+        aprobado: isRealMp ? 'PAGO APROBADO · MERCADO PAGO' : 'PAGO APROBADO (DEMO)',
+        pendiente: isRealMp ? 'PAGO PENDIENTE · MERCADO PAGO' : 'PAGO PENDIENTE',
+        enviado: 'PEDIDO ENVIADO',
+        entregado: 'PEDIDO ENTREGADO',
+        rechazado: 'PAGO RECHAZADO',
+        cancelado: 'PEDIDO CANCELADO',
       }[order.estado] || order.estado.toUpperCase();
+      const statusIconName = {
+        aprobado: 'check',
+        pendiente: 'clock',
+        enviado: 'truck',
+        entregado: 'check',
+        rechazado: 'x',
+        cancelado: 'x',
+      }[order.estado] || 'clock';
       const waMsg = `Hola ${getStoreName()}! Hice el pedido ${order.id} por ${formatPrice(order.total)} (${order.payment?.metodo || ''}). Te mando el comprobante / consulta.`;
       const waLink = whatsappUrl(waMsg);
       const instr = order.payment?.instrucciones;
@@ -65,7 +73,7 @@ export function renderOrder(app, orderId, params = null) {
           ${confetti}
           <div class="order-hero-card">
             <div class="order-status-pill ${isApproved ? 'ok' : isRejected ? 'bad' : 'pending'}">
-              ${esc(statusLabel)}
+              ${icon(statusIconName, 14)} ${esc(statusLabel)}
             </div>
             <h1>${isApproved ? '¡Gracias por tu compra!' : isRejected ? 'Pago no completado' : '¡Pedido registrado!'}</h1>
             <p class="muted">Número de pedido: <strong class="mono order-code">${esc(order.id)}</strong></p>
@@ -142,7 +150,7 @@ export function renderOrder(app, orderId, params = null) {
       app.innerHTML = `
         <section class="section page-section">
           <div class="empty-state">
-            <div class="empty-emoji">${isForbidden ? '🔒' : '🧾'}</div>
+            <div class="empty-icon">${icon(isForbidden ? 'lock' : 'receipt', 38)}</div>
             <h2>${isForbidden ? 'Comprobante protegido' : 'Pedido no encontrado'}</h2>
             <p class="muted">${isForbidden
               ? `Para proteger tus datos personales, abrí el pedido <strong class="mono">${esc(orderId)}</strong> desde tu enlace de confirmación o desde <strong>Mis pedidos</strong>.`
