@@ -1,5 +1,6 @@
 // Estado global de StreetFlow: catálogo, carrito y pedidos locales
 import { STORE_CONFIG } from './config.js';
+import { trackAddToCart } from './analytics.js';
 
 const CART_KEY = 'sf_cart';
 const ORDERS_KEY = 'sf_orders';
@@ -125,6 +126,7 @@ export function addToCart({ id, color, colorHex, size, qty = 1 }) {
   }
   saveJson(CART_KEY, state.cart);
   emit();
+  trackAddToCart(prod, addQty);
   return true;
 }
 

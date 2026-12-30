@@ -9,6 +9,7 @@ panel de administración (#/admin), pedidos en SQLite y pagos con Mercado Pago U
 
 import base64
 import copy
+import csv
 import gzip
 import hashlib
 import hmac
@@ -24,10 +25,12 @@ import sqlite3
 import string
 import struct
 import sys
+import tempfile
 import threading
 import time
 import unicodedata
 import uuid
+import zipfile
 from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -39,6 +42,7 @@ except Exception:
     PILImage = None
     PILImageOps = None
 
+from email_client import build_order_email, build_test_email, send_email
 from mp_client import mp_create_preference, mp_get_payment, mp_get_user, verify_mp_webhook_signature
 from tryon_client import file_to_data_url, tryon_run, tryon_test_connection
 
@@ -134,6 +138,21 @@ DEFAULT_SETTINGS = {
         "enabled": True,
         "provider": "fashn",
         "maxPerHour": 3,
+    },
+    "email": {
+        "enabled": False,
+        "provider": "resend",
+        "fromEmail": "",
+        "ownerEmail": "",
+        "smtpHost": "",
+        "smtpPort": 587,
+        "smtpUser": "",
+        "sendCustomerConfirmation": True,
+        "sendOwnerAlert": True,
+    },
+    "analytics": {
+        "ga4Id": "",
+        "metaPixelId": "",
     },
 }
 
@@ -234,6 +253,23 @@ def get_tryon_api_key() -> str:
     return str(load_secrets().get("tryonApiKey") or "").strip()
 
 
+def get_email_secret() -> str:
+    env_sec = os.environ.get("EMAIL_SECRET", "").strip()
+    if env_sec:
+        return env_sec
+    return str(load_secrets().get("emailSecret") or "").strip()
+
+
+def _clean_ga4_id(val: str) -> str:
+    s = str(val or "").strip().upper()
+    return s if re.match(r"^G-[A-Z0-9]{4,20}$", s) else ""
+
+
+def _clean_meta_pixel_id(val: str) -> str:
+    s = str(val or "").strip()
+    return s if re.match(r"^[0-9]{8,20}$", s) else ""
+
+
 def mask_secret(val: str) -> str:
     s = str(val or "")
     if not s:
@@ -248,6 +284,7 @@ def get_public_config() -> dict:
     token = get_mp_token()
     tryon_key = get_tryon_api_key()
     tryon_cfg = s.get("tryon") or DEFAULT_SETTINGS["tryon"]
+    analytics_cfg = s.get("analytics") or DEFAULT_SETTINGS["analytics"]
     commerce = s["commerce"]
     active_coupons = [
         {"code": str(c.get("code", "")).upper(), "percent": int(c.get("percent") or 0)}
@@ -279,6 +316,10 @@ def get_public_config() -> dict:
         "tryon": {
             "enabled": bool(tryon_cfg.get("enabled", True)),
             "configured": bool(tryon_key),
+        },
+        "analytics": {
+            "ga4Id": _clean_ga4_id(analytics_cfg.get("ga4Id", "")),
+            "metaPixelId": _clean_meta_pixel_id(analytics_cfg.get("metaPixelId", "")),
         },
         "paymentProvider": "mercadopago" if token else "simulado",
         "currency": "UYU",
@@ -1036,6 +1077,8 @@ def process_checkout(payload: dict, base_url: str):
             "total": total,
             "coupon": coupon_code or None,
             "notas": "",
+            "stockDeducted": bool(requested_stock),
+            "stockRestored": False,
             "customer": {
                 "nombre": nombre,
                 "email": email,
@@ -1072,11 +1115,221 @@ def process_checkout(payload: dict, base_url: str):
             order["payment"]["mpInitPoint"] = redirect_url
             db_insert_order(order, access_token=order_token)
 
+    _dispatch_order_emails_async(order, order_token, base_url)
+
     resp = {"ok": True, "order": order, "orderToken": order_token}
     if redirect_url:
         resp["redirectUrl"] = redirect_url
         resp["mpReal"] = True
     return 200, resp
+
+
+def _adjust_stock_for_order_transition(order: dict, prev_state: str, new_state: str):
+    """
+    Repone stock automáticamente al cancelar/rechazar un pedido que descontó stock,
+    o lo vuelve a descontar si se reactiva desde un estado cancelado/rechazado.
+    Debe ejecutarse dentro de STATE_LOCK.
+    """
+    if not order.get("stockDeducted"):
+        return
+    cancel_states = {"cancelado", "rechazado"}
+    items = order.get("items") or []
+    if not items:
+        return
+
+    if new_state in cancel_states and not order.get("stockRestored"):
+        products = load_products()
+        pmap = {p["id"]: p for p in products if isinstance(p, dict) and "id" in p}
+        changed = False
+        for it in items:
+            p = pmap.get(it.get("id"))
+            sz = str(it.get("size") or "")
+            qty = max(1, int(it.get("qty") or 1))
+            if p and isinstance(p.get("stock"), dict) and sz in p["stock"]:
+                p["stock"][sz] = max(0, int(p["stock"][sz] or 0) + qty)
+                changed = True
+        if changed:
+            save_products(products)
+        order["stockRestored"] = True
+    elif prev_state in cancel_states and new_state not in cancel_states and order.get("stockRestored"):
+        products = load_products()
+        pmap = {p["id"]: p for p in products if isinstance(p, dict) and "id" in p}
+        changed = False
+        for it in items:
+            p = pmap.get(it.get("id"))
+            sz = str(it.get("size") or "")
+            qty = max(1, int(it.get("qty") or 1))
+            if p and isinstance(p.get("stock"), dict) and sz in p["stock"]:
+                p["stock"][sz] = max(0, int(p["stock"][sz] or 0) - qty)
+                changed = True
+        if changed:
+            save_products(products)
+        order["stockRestored"] = False
+
+
+def _dispatch_order_emails_async(order: dict, order_token: str, base_url: str):
+    settings = load_settings()
+    email_cfg = settings.get("email") or {}
+    if not email_cfg.get("enabled"):
+        return
+    secret_val = get_email_secret()
+    if not secret_val:
+        return
+
+    store_name = str((settings.get("store") or {}).get("name") or "STREETFLOW").strip()
+    oid = str(order.get("id") or "")
+    order_url = f"{base_url.rstrip('/')}/#/pedido/{quote(oid)}?t={quote(order_token)}" if base_url and oid else ""
+    cust_email = str((order.get("customer") or {}).get("email") or "").strip()
+    owner_email = str(email_cfg.get("ownerEmail") or "").strip()
+
+    def _worker():
+        if email_cfg.get("sendCustomerConfirmation", True) and cust_email:
+            subj, h_body, t_body = build_order_email(order, store_name, order_url, for_owner=False)
+            res = send_email(email_cfg, secret_val, cust_email, subj, h_body, t_body)
+            if not res.get("ok"):
+                sys.stderr.write(f"[email] Error enviando confirmación cliente {oid}: {res.get('error')}\n")
+        if email_cfg.get("sendOwnerAlert", True) and owner_email:
+            subj, h_body, t_body = build_order_email(order, store_name, order_url, for_owner=True)
+            res = send_email(email_cfg, secret_val, owner_email, subj, h_body, t_body)
+            if not res.get("ok"):
+                sys.stderr.write(f"[email] Error enviando alerta dueño {oid}: {res.get('error')}\n")
+
+    threading.Thread(target=_worker, daemon=True).start()
+
+
+def _csv_safe_cell(val) -> str:
+    s = str(val if val is not None else "")
+    if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + s
+    return s
+
+
+def _export_orders_csv() -> bytes:
+    with STATE_LOCK:
+        orders = db_list_orders()
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow([
+        "ID", "Fecha", "Estado", "Proveedor", "Cliente", "CI", "Email", "Telefono",
+        "Entrega", "Direccion", "Ciudad", "Departamento", "MedioPago", "Cuotas",
+        "Subtotal", "Descuento", "Envio", "Recargo", "Total", "Cupon", "Productos", "Notas",
+    ])
+    for o in orders:
+        cust = o.get("customer") or {}
+        ship = o.get("shipping") or {}
+        pay = o.get("payment") or {}
+        items_str = " | ".join(
+            f"{it.get('qty', 1)}x {it.get('name', '')} ({it.get('color', '')}, {it.get('size', '')})"
+            for it in (o.get("items") or [])
+        )
+        writer.writerow([
+            _csv_safe_cell(o.get("id")),
+            _csv_safe_cell((o.get("fecha") or "")[:19].replace("T", " ")),
+            _csv_safe_cell(o.get("estado")),
+            _csv_safe_cell(o.get("provider")),
+            _csv_safe_cell(cust.get("nombre")),
+            _csv_safe_cell(cust.get("ci")),
+            _csv_safe_cell(cust.get("email")),
+            _csv_safe_cell(cust.get("telefono")),
+            _csv_safe_cell(ship.get("metodo")),
+            _csv_safe_cell(ship.get("direccion")),
+            _csv_safe_cell(ship.get("ciudad")),
+            _csv_safe_cell(ship.get("departamento")),
+            _csv_safe_cell(pay.get("metodo")),
+            pay.get("cuotas") or 1,
+            int(o.get("subtotal") or 0),
+            int(o.get("descuento") or 0),
+            int(o.get("envio") or 0),
+            int(o.get("recargo") or 0),
+            int(o.get("total") or 0),
+            _csv_safe_cell(o.get("coupon") or ""),
+            _csv_safe_cell(items_str),
+            _csv_safe_cell(o.get("notas") or ""),
+        ])
+    return ("\ufeff" + out.getvalue()).encode("utf-8")
+
+
+def _build_backup_zip() -> bytes:
+    """
+    Genera un respaldo ZIP seguro de store.db (vía SQLite online backup, sin admin_sessions),
+    settings.json y products.json. Nunca incluye secrets.json ni credenciales.
+    """
+    buf = io.BytesIO()
+    tmp_db_path = None
+    try:
+        with STATE_LOCK:
+            if DB_FILE.exists():
+                fd, tmp_db_path = tempfile.mkstemp(suffix=".db")
+                os.close(fd)
+                src = sqlite3.connect(str(DB_FILE), timeout=10)
+                dst = sqlite3.connect(tmp_db_path)
+                try:
+                    src.backup(dst)
+                    dst.execute("DELETE FROM admin_sessions")
+                    dst.commit()
+                finally:
+                    dst.close()
+                    src.close()
+            settings_bytes = SETTINGS_FILE.read_bytes() if SETTINGS_FILE.exists() else None
+            products_bytes = PRODUCTS_FILE.read_bytes() if PRODUCTS_FILE.exists() else None
+
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            if tmp_db_path and Path(tmp_db_path).exists():
+                zf.write(tmp_db_path, arcname="data/store.db")
+            if settings_bytes is not None:
+                zf.writestr("data/settings.json", settings_bytes)
+            if products_bytes is not None:
+                zf.writestr("public/data/products.json", products_bytes)
+        return buf.getvalue()
+    finally:
+        if tmp_db_path:
+            try:
+                os.unlink(tmp_db_path)
+            except OSError:
+                pass
+
+
+def _build_robots_txt(base_url: str) -> bytes:
+    clean = base_url.rstrip("/")
+    lines = [
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /api/",
+        "",
+        f"Sitemap: {clean}/sitemap.xml",
+        "",
+    ]
+    return "\n".join(lines).encode("utf-8")
+
+
+def _build_sitemap_xml(base_url: str) -> bytes:
+    clean = base_url.rstrip("/")
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    static_urls = [
+        ("/", "1.0", "daily"),
+        ("/catalogo", "0.9", "daily"),
+        ("/marcas", "0.8", "weekly"),
+        ("/ayuda", "0.6", "monthly"),
+        ("/legales/cambios", "0.4", "monthly"),
+        ("/legales/privacidad", "0.4", "monthly"),
+        ("/legales/terminos", "0.4", "monthly"),
+    ]
+    entries = []
+    for rel, prio, freq in static_urls:
+        loc = html.escape(f"{clean}{rel}")
+        entries.append(f"  <url><loc>{loc}</loc><lastmod>{today}</lastmod><changefreq>{freq}</changefreq><priority>{prio}</priority></url>")
+    for p in load_products():
+        if not isinstance(p, dict) or not p.get("id"):
+            continue
+        loc = html.escape(f"{clean}/producto/{quote(str(p['id']))}")
+        entries.append(f"  <url><loc>{loc}</loc><lastmod>{today}</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>")
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(entries)
+        + "\n</urlset>\n"
+    )
+    return xml.encode("utf-8")
 
 
 def _map_mp_status(mp_status: str) -> str:
@@ -1106,8 +1359,8 @@ def _sync_mp_payment(order_id: str | None, payment_id: str | None):
             return
         if order_id and order_id != ext_ref:
             return
+        prev_state = str(order.get("estado") or "pendiente")
         mapped = _map_mp_status(pay.get("status"))
-        # Verificar moneda UYU y monto pagado >= total del pedido antes de aprobar
         if mapped == "aprobado":
             paid_cur = str(pay.get("currency_id") or "").upper()
             try:
@@ -1118,6 +1371,7 @@ def _sync_mp_payment(order_id: str | None, payment_id: str | None):
             if paid_cur != "UYU" or paid_amt < expected_total:
                 mapped = "pendiente"
                 order["notas"] = f"Revisar pago MP #{pay.get('id')}: monto/moneda ({paid_amt} {paid_cur}) distinto al total ({expected_total} UYU)."
+        _adjust_stock_for_order_transition(order, prev_state, mapped)
         order["estado"] = mapped
         order["payment"]["mpPaymentId"] = str(pay.get("id"))
         order["payment"]["mpStatus"] = pay.get("status")
@@ -1591,11 +1845,23 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
         if req_path.startswith("/img/uploads/"):
             self.send_header("Content-Security-Policy", "default-src 'none'; sandbox")
         else:
+            script_srcs = ["'self'"]
+            connect_srcs = ["'self'"]
+            try:
+                an = (load_settings().get("analytics") or {})
+                if _clean_ga4_id(an.get("ga4Id", "")):
+                    script_srcs.append("https://www.googletagmanager.com")
+                    connect_srcs.extend(["https://www.google-analytics.com", "https://region1.google-analytics.com"])
+                if _clean_meta_pixel_id(an.get("metaPixelId", "")):
+                    script_srcs.append("https://connect.facebook.net")
+                    connect_srcs.append("https://www.facebook.com")
+            except Exception:
+                pass
             self.send_header(
                 "Content-Security-Policy",
-                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-                "img-src 'self' data: https:; connect-src 'self'; font-src 'self'; "
-                "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'",
+                f"default-src 'self'; script-src {' '.join(script_srcs)}; style-src 'self' 'unsafe-inline'; "
+                f"img-src 'self' data: https:; connect-src {' '.join(connect_srcs)}; font-src 'self'; "
+                f"frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'",
             )
         if _is_https_request(self):
             self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
@@ -1612,6 +1878,7 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
         cache_control: str = "no-store",
         etag: str | None = None,
         compress: bool = True,
+        extra_headers: dict[str, str] | None = None,
     ):
         if etag and self.headers.get("If-None-Match") == etag:
             self.send_response(304)
@@ -1629,6 +1896,9 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", cache_control)
         if etag:
             self.send_header("ETag", etag)
+        if extra_headers:
+            for hk, hv in extra_headers.items():
+                self.send_header(hk, hv)
         if use_gzip:
             self.send_header("Content-Encoding", "gzip")
             self.send_header("Vary", "Accept-Encoding")
@@ -1743,6 +2013,14 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
         path = unquote(parsed.path)
         qs = parse_qs(parsed.query)
 
+        if path == "/robots.txt":
+            base_url = _derive_base_url(self, load_settings())
+            return self._send_bytes(200, _build_robots_txt(base_url), "text/plain; charset=utf-8", cache_control="public, max-age=3600")
+
+        if path == "/sitemap.xml":
+            base_url = _derive_base_url(self, load_settings())
+            return self._send_bytes(200, _build_sitemap_xml(base_url), "application/xml; charset=utf-8", cache_control="public, max-age=1800")
+
         if path == "/api/products":
             etag = None
             if PRODUCTS_FILE.exists():
@@ -1778,6 +2056,9 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
             env_tryon = os.environ.get("TRYON_API_KEY", "").strip()
             stored_tryon = str(sec.get("tryonApiKey") or "").strip()
             eff_tryon = env_tryon or stored_tryon
+            env_email = os.environ.get("EMAIL_SECRET", "").strip()
+            stored_email = str(sec.get("emailSecret") or "").strip()
+            eff_email = env_email or stored_email
             return self.send_json(200, {
                 "ok": True,
                 "settings": load_settings(),
@@ -1792,6 +2073,11 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
                     "apiKeyMask": mask_secret(eff_tryon),
                     "envOverride": bool(env_tryon),
                 },
+                "emailStatus": {
+                    "hasSecret": bool(eff_email),
+                    "secretMask": mask_secret(eff_email),
+                    "envOverride": bool(env_email),
+                },
             })
 
         if path == "/api/admin/orders":
@@ -1800,6 +2086,34 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
             with STATE_LOCK:
                 orders = db_list_orders()
             return self.send_json(200, {"ok": True, "orders": orders})
+
+        if path == "/api/admin/orders/export":
+            if not self.require_admin():
+                return
+            csv_bytes = _export_orders_csv()
+            stamp = datetime.now().strftime("%Y%m%d")
+            return self._send_bytes(
+                200,
+                csv_bytes,
+                "text/csv; charset=utf-8",
+                cache_control="no-store",
+                compress=False,
+                extra_headers={"Content-Disposition": f'attachment; filename="streetflow-pedidos-{stamp}.csv"'},
+            )
+
+        if path == "/api/admin/backup":
+            if not self.require_admin():
+                return
+            zip_bytes = _build_backup_zip()
+            stamp = datetime.now().strftime("%Y%m%d")
+            return self._send_bytes(
+                200,
+                zip_bytes,
+                "application/zip",
+                cache_control="no-store",
+                compress=False,
+                extra_headers={"Content-Disposition": f'attachment; filename="streetflow-backup-{stamp}.zip"'},
+            )
 
         if path == "/api/mp/return":
             order_id = (qs.get("order") or [""])[0].strip()
@@ -1817,6 +2131,7 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
                 with STATE_LOCK:
                     o, stored_tok = db_get_order_with_token(order_id)
                     if o and stored_tok and hmac.compare_digest(order_tok, stored_tok) and o.get("estado") == "pendiente":
+                        _adjust_stock_for_order_transition(o, "pendiente", "rechazado")
                         o["estado"] = "rechazado"
                         o["payment"]["mpStatus"] = "rejected"
                         db_insert_order(o, access_token=stored_tok)
@@ -2018,6 +2333,25 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
             res = tryon_test_connection(prov, key)
             return self.send_json(200 if res.get("ok") else 400, res)
 
+        if path == "/api/admin/email/test":
+            if not self.require_admin():
+                return
+            payload, _ = self.read_json_body(max_bytes=20_000)
+            s = load_settings()
+            ecfg = copy.deepcopy(s.get("email") or DEFAULT_SETTINGS["email"])
+            if isinstance((payload or {}).get("email"), dict):
+                ecfg.update(payload["email"])
+            secret_val = str((payload or {}).get("emailSecret") or "").strip() or get_email_secret()
+            to_email = str((payload or {}).get("toEmail") or ecfg.get("ownerEmail") or "").strip()
+            if not validate_email(to_email):
+                return self.send_json(400, {"ok": False, "error": "Ingresá un correo destinatario válido para la prueba."})
+            store_name = str((s.get("store") or {}).get("name") or "STREETFLOW").strip()
+            subj, h_body, t_body = build_test_email(store_name)
+            res = send_email(ecfg, secret_val, to_email, subj, h_body, t_body)
+            if res.get("ok"):
+                return self.send_json(200, {"ok": True, "message": f"Correo de prueba enviado a {to_email}."})
+            return self.send_json(400, {"ok": False, "error": res.get("error") or "No se pudo enviar el correo de prueba."})
+
         if path == "/api/admin/upload":
             if not self.require_admin():
                 return
@@ -2100,10 +2434,17 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
             if isinstance(payload.get("mercadopago"), dict) and "publicBaseUrl" in payload["mercadopago"]:
                 if not _is_safe_public_base_url(payload["mercadopago"]["publicBaseUrl"]):
                     return self.send_json(400, {"ok": False, "error": "La URL pública debe comenzar con https://."})
+            if isinstance(payload.get("analytics"), dict):
+                ga4_in = str(payload["analytics"].get("ga4Id") or "").strip()
+                px_in = str(payload["analytics"].get("metaPixelId") or "").strip()
+                if ga4_in and not _clean_ga4_id(ga4_in):
+                    return self.send_json(400, {"ok": False, "error": "ID de Google Analytics 4 inválido (ejemplo: G-XXXXXXXXXX)."})
+                if px_in and not _clean_meta_pixel_id(px_in):
+                    return self.send_json(400, {"ok": False, "error": "ID de Meta Pixel inválido (solo números, 8 a 20 dígitos)."})
 
             with STATE_LOCK:
                 cur = load_settings()
-                for section in ("store", "theme", "contact", "commerce", "mercadopago", "tryon"):
+                for section in ("store", "theme", "contact", "commerce", "mercadopago", "tryon", "email", "analytics"):
                     if section in payload and isinstance(payload[section], dict):
                         if section == "commerce":
                             if "coupons" in payload[section]:
@@ -2126,6 +2467,29 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
                                     cur["tryon"]["maxPerHour"] = max(1, min(30, int(tr["maxPerHour"])))
                                 except (TypeError, ValueError):
                                     pass
+                        elif section == "email":
+                            em = payload[section]
+                            if "enabled" in em:
+                                cur["email"]["enabled"] = bool(em["enabled"])
+                            if "provider" in em and str(em["provider"]).lower() in ("resend", "smtp"):
+                                cur["email"]["provider"] = str(em["provider"]).lower()
+                            for fld in ("fromEmail", "ownerEmail", "smtpHost", "smtpUser"):
+                                if fld in em:
+                                    cur["email"][fld] = str(em[fld] or "").strip()[:160]
+                            if "smtpPort" in em:
+                                try:
+                                    cur["email"]["smtpPort"] = max(1, min(65535, int(em["smtpPort"] or 587)))
+                                except (TypeError, ValueError):
+                                    pass
+                            for bfld in ("sendCustomerConfirmation", "sendOwnerAlert"):
+                                if bfld in em:
+                                    cur["email"][bfld] = bool(em[bfld])
+                        elif section == "analytics":
+                            an = payload[section]
+                            if "ga4Id" in an:
+                                cur["analytics"]["ga4Id"] = _clean_ga4_id(an["ga4Id"])
+                            if "metaPixelId" in an:
+                                cur["analytics"]["metaPixelId"] = _clean_meta_pixel_id(an["metaPixelId"])
                         else:
                             cur[section].update(payload[section])
                 saved = save_settings(cur)
@@ -2155,6 +2519,14 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
                     tk = str(payload["tryonApiKey"]).strip()
                     if tk:
                         sec["tryonApiKey"] = tk
+                        sec_changed = True
+                if payload.get("clearEmailSecret"):
+                    sec.pop("emailSecret", None)
+                    sec_changed = True
+                elif payload.get("emailSecret"):
+                    es = str(payload["emailSecret"]).strip()
+                    if es:
+                        sec["emailSecret"] = es
                         sec_changed = True
                 if sec_changed:
                     save_secrets(sec)
@@ -2200,10 +2572,12 @@ class StreetFlowHandler(SimpleHTTPRequestHandler):
                 order = db_get_order(oid)
                 if not order:
                     return self.send_json(404, {"ok": False, "error": "Pedido no encontrado."})
+                prev_state = str(order.get("estado") or "pendiente")
                 new_state = str(payload.get("estado") or "").strip().lower()
                 if new_state:
                     if new_state not in ALLOWED_ORDER_STATES:
                         return self.send_json(400, {"ok": False, "error": "Estado inválido."})
+                    _adjust_stock_for_order_transition(order, prev_state, new_state)
                     order["estado"] = new_state
                 if "notas" in payload:
                     order["notas"] = str(payload.get("notas") or "")[:500]

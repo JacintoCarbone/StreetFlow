@@ -1,4 +1,5 @@
 // Vista Checkout en 3 pasos: Datos+Envío -> Pago (tarjeta con flip 3D) -> Revisión y confirmar
+import { trackPurchase } from '../analytics.js';
 import { SITE_SETTINGS, STORE_CONFIG, UY_DEPARTMENTS, formatPrice } from '../config.js';
 import {
   brandBadgeSvg,
@@ -568,6 +569,7 @@ export function renderCheckout(app) {
       if (res.ok && data.ok && data.order) {
         const tok = data.orderToken || '';
         saveOrderId(data.order.id, tok);
+        trackPurchase(data.order);
         clearCart();
         if (data.redirectUrl) {
           toast('Redirigiendo a Mercado Pago…', 'info');

@@ -1,4 +1,5 @@
 // Vista Producto: galería con zoom + lightbox fullscreen, probador IA, asistente de talle, constructor de outfit combo y relacionados
+import { trackViewItem } from '../analytics.js';
 import { SITE_SETTINGS, STORE_CONFIG, formatPrice, getStoreName, whatsappUrl } from '../config.js';
 import { addToCart, getProduct, state } from '../store.js';
 import {
@@ -39,6 +40,7 @@ export function renderProduct(app, id) {
   }
 
   document.title = `${product.name} · ${getStoreName()}`;
+  trackViewItem(product);
 
   const images = product.images && product.images.length > 0 ? [...product.images] : [product.thumb];
   const colors = product.colors && product.colors.length > 0 ? product.colors : [{ name: 'Negro', hex: '#111111' }];

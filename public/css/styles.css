@@ -2926,3 +2926,109 @@ code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
     align-items: stretch;
   }
 }
+
+/* ---------------- Páginas de Ayuda (FAQ) y Legales Uruguay ---------------- */
+.legal-page {
+  max-width: 920px;
+}
+.legal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.legal-tab {
+  padding: 9px 15px;
+  border-radius: 8px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.88rem;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.legal-tab:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+.legal-tab.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: #000;
+}
+.legal-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.legal-sub {
+  margin: 0 0 6px;
+}
+.legal-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.legal-faq-item {
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.legal-faq-item[open] {
+  border-color: var(--accent);
+}
+.legal-faq-item summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: var(--text);
+}
+.legal-faq-item p {
+  margin: 10px 0 0;
+  color: #D4D4D8;
+  font-size: 0.93rem;
+  line-height: 1.58;
+}
+.legal-prose h3 {
+  margin: 20px 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.legal-prose h3:first-child {
+  margin-top: 4px;
+}
+.legal-prose p,
+.legal-prose li {
+  color: #D4D4D8;
+  font-size: 0.94rem;
+  line-height: 1.62;
+}
+.legal-prose ul {
+  margin: 6px 0 12px;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+.legal-contact-strip {
+  margin-top: 14px;
+  padding-top: 18px;
+  border-top: 1.5px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+@media (max-width: 720px) {
+  .legal-card {
+    padding: 18px;
+  }
+}

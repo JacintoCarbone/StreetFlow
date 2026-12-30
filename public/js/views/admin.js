@@ -63,11 +63,39 @@ async function uploadImageFile(file) {
   return res.data.path;
 }
 
+async function downloadAdminFile(url, fallbackFilename) {
+  const headers = {};
+  const tok = getToken();
+  if (tok) headers['Authorization'] = `Bearer ${tok}`;
+  const res = await fetch(url, { headers, cache: 'no-store' });
+  if (!res.ok) {
+    let errMsg = 'No se pudo descargar el archivo.';
+    try {
+      const d = await res.json();
+      if (d?.error) errMsg = d.error;
+    } catch { /* noop */ }
+    throw new Error(errMsg);
+  }
+  const blob = await res.blob();
+  const cd = res.headers.get('Content-Disposition') || '';
+  const m = cd.match(/filename="([^"]+)"/i);
+  const filename = m ? m[1] : fallbackFilename;
+  const objUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+}
+
 export function renderAdmin(app) {
   let activeTab = 'orders';
   let settings = null;
   let mpStatus = { hasAccessToken: false, accessTokenMask: '', hasWebhookSecret: false, envOverride: false };
   let tryonStatus = { hasApiKey: false, apiKeyMask: '', envOverride: false, provider: 'fashn' };
+  let emailStatus = { hasSecret: false, secretMask: '', envOverride: false };
   let orders = [];
   let orderFilter = 'todos';
   let catalogQuery = '';
@@ -75,6 +103,7 @@ export function renderAdmin(app) {
   let catalogPage = 1;
   let mpTestMsg = null;
   let tryonTestMsg = null;
+  let emailTestMsg = null;
 
   async function boot() {
     app.innerHTML = `<div class="app-loader"><div class="loader-ring"></div><span>Cargando panel de administración…</span></div>`;
@@ -195,6 +224,7 @@ export function renderAdmin(app) {
       settings = sRes.data.settings;
       mpStatus = sRes.data.mercadopagoStatus || mpStatus;
       tryonStatus = sRes.data.tryonStatus || tryonStatus;
+      emailStatus = sRes.data.emailStatus || emailStatus;
     }
     if (oRes.ok) {
       orders = oRes.data.orders || [];
@@ -226,6 +256,7 @@ export function renderAdmin(app) {
       settings = sRes.data.settings;
       mpStatus = sRes.data.mercadopagoStatus || mpStatus;
       tryonStatus = sRes.data.tryonStatus || tryonStatus;
+      emailStatus = sRes.data.emailStatus || emailStatus;
     }
   }
 
@@ -237,6 +268,7 @@ export function renderAdmin(app) {
       { id: 'contact', label: 'Contacto y envíos' },
       { id: 'mp', label: 'Mercado Pago' },
       { id: 'tryon', label: 'Probador IA' },
+      { id: 'comms', label: 'Emails y SEO' },
       { id: 'catalog', label: `Ropa (${state.products.length})` },
       { id: 'security', label: 'Seguridad' },
     ];
@@ -285,6 +317,7 @@ export function renderAdmin(app) {
     else if (activeTab === 'contact') renderContactTab(body);
     else if (activeTab === 'mp') renderMpTab(body);
     else if (activeTab === 'tryon') renderTryonTab(body);
+    else if (activeTab === 'comms') renderCommsTab(body);
     else if (activeTab === 'catalog') renderCatalogTab(body);
     else if (activeTab === 'security') renderSecurityTab(body);
   }
@@ -313,6 +346,8 @@ export function renderAdmin(app) {
               <option value="todos" ${orderFilter === 'todos' ? 'selected' : ''}>Todos los estados</option>
               ${ORDER_STATES.map((st) => `<option value="${st}" ${orderFilter === st ? 'selected' : ''}>${st}</option>`).join('')}
             </select>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-export-csv">Exportar CSV</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-download-backup">Backup (.zip)</button>
             <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-orders">↻ Actualizar</button>
           </div>
         </div>
@@ -327,7 +362,7 @@ export function renderAdmin(app) {
                 <tbody>
                   ${filtered.map((o) => `
                     <tr>
-                      <td class="mono"><strong>${esc(o.id)}</strong></td>
+                      <td class="mono"><strong>${esc(o.id)}</strong>${o.stockRestored ? ' <span class="badge badge-cat">Stock repuesto</span>' : ''}</td>
                       <td class="xs">${esc((o.fecha || '').slice(0, 16).replace('T', ' '))}</td>
                       <td>${esc(o.customer?.nombre || '')}<div class="muted xs">${esc(o.customer?.email || '')}</div></td>
                       <td>${esc((o.payment?.metodo || '').toUpperCase())}${o.provider === 'mercadopago' ? ' <span class="badge badge-new">MP</span>' : ''}</td>
@@ -350,6 +385,22 @@ export function renderAdmin(app) {
       orderFilter = e.target.value;
       renderOrdersTab(body);
     });
+    body.querySelector('#btn-export-csv').addEventListener('click', async () => {
+      try {
+        await downloadAdminFile('/api/admin/orders/export', 'streetflow-pedidos.csv');
+        toast('CSV de pedidos descargado', 'success');
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+    });
+    body.querySelector('#btn-download-backup').addEventListener('click', async () => {
+      try {
+        await downloadAdminFile('/api/admin/backup', 'streetflow-backup.zip');
+        toast('Backup ZIP descargado (sin claves secretas)', 'success');
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+    });
     body.querySelector('#btn-refresh-orders').addEventListener('click', async () => {
       await loadAdminData();
       renderDashboard();
@@ -363,9 +414,22 @@ export function renderAdmin(app) {
           body: { estado: sel.value },
         });
         if (res.ok) {
-          const found = orders.find((x) => x.id === oid);
-          if (found) found.estado = sel.value;
-          toast(`Pedido ${oid} → ${sel.value}`, 'success');
+          const updated = res.data.order;
+          const idx = orders.findIndex((x) => x.id === oid);
+          const prevRestored = idx >= 0 ? Boolean(orders[idx].stockRestored) : false;
+          if (idx >= 0 && updated) orders[idx] = updated;
+          if (updated && Boolean(updated.stockRestored) !== prevRestored) {
+            await reloadProducts();
+            toast(
+              updated.stockRestored
+                ? `Pedido ${oid} → ${sel.value} (stock repuesto automáticamente)`
+                : `Pedido ${oid} → ${sel.value} (stock descontado nuevamente)`,
+              'success'
+            );
+            renderOrdersTab(body);
+          } else {
+            toast(`Pedido ${oid} → ${sel.value}`, 'success');
+          }
         } else {
           toast(res.data.error || 'Error actualizando estado', 'error');
         }
@@ -934,7 +998,181 @@ export function renderAdmin(app) {
     });
   }
 
-  // ------------------------ TAB 6: ROPA / CATÁLOGO -------------------------
+  // ----------------------- TAB 6: EMAILS, ANALÍTICA Y SEO ------------------
+  function renderCommsTab(body) {
+    const em = settings.email || {};
+    const an = settings.analytics || {};
+    const isSmtp = (em.provider || 'resend') === 'smtp';
+    const statusClass = emailStatus.hasSecret ? (em.enabled ? 'ok' : 'pending') : 'neutral';
+    const statusText = emailStatus.hasSecret
+      ? (em.enabled ? `NOTIFICACIONES ACTIVAS · ${(em.provider || 'resend').toUpperCase()}` : 'CONFIGURADO · PAUSADO')
+      : 'SIN CONFIGURAR';
+
+    body.innerHTML = `
+      <div class="admin-card admin-form-stack">
+        <h2>Notificaciones por email</h2>
+        <div class="mp-status-banner ${statusClass}">
+          <strong>${statusText}</strong>
+          ${emailStatus.hasSecret
+            ? `<span class="mono xs">Credencial guardada: ${esc(emailStatus.secretMask)} ${emailStatus.envOverride ? '(por variable de entorno EMAIL_SECRET)' : ''}</span>`
+            : '<span class="xs">Activá Resend o SMTP (por ejemplo Gmail con Contraseña de aplicación) para enviar confirmaciones a clientes y recibir alertas de ventas.</span>'}
+        </div>
+
+        <details class="mp-guide">
+          <summary>¿Cómo configuro los emails automáticos? (Guía rápida)</summary>
+          <ol>
+            <li><strong>Opción recomendada — Resend:</strong> creá cuenta gratis en <code>resend.com</code> (hasta 3.000 mails/mes), verificá tu dominio y pegá la API Key (<code>re_...</code>).</li>
+            <li><strong>Opción SMTP (Gmail / Brevo / Zoho):</strong> elegí proveedor <strong>SMTP</strong>, host <code>smtp.gmail.com</code>, puerto <code>587</code>, tu correo como usuario y una <em>Contraseña de aplicación</em> de Google (no tu contraseña normal).</li>
+          </ol>
+        </details>
+
+        <form id="admin-email-form" class="admin-form-stack">
+          <label class="checkbox-row">
+            <input type="checkbox" name="enabled" ${em.enabled ? 'checked' : ''} />
+            <span>Activar envío automático de emails al confirmarse un pedido</span>
+          </label>
+          <div class="admin-tags-row">
+            <label class="checkbox-row"><input type="checkbox" name="sendCustomerConfirmation" ${em.sendCustomerConfirmation !== false ? 'checked' : ''} /> Enviar confirmación al cliente</label>
+            <label class="checkbox-row"><input type="checkbox" name="sendOwnerAlert" ${em.sendOwnerAlert !== false ? 'checked' : ''} /> Enviar alerta de nueva venta al dueño</label>
+          </div>
+
+          <div class="form-grid-2">
+            <label class="field">Proveedor
+              <select name="provider" id="email-provider-sel" class="sf-select">
+                <option value="resend" ${!isSmtp ? 'selected' : ''}>Resend API (Recomendado)</option>
+                <option value="smtp" ${isSmtp ? 'selected' : ''}>SMTP / TLS (Gmail, Brevo, Zoho)</option>
+              </select>
+            </label>
+            <label class="field">Correo remitente (From)
+              <input type="email" name="fromEmail" value="${esc(em.fromEmail || '')}" placeholder="pedidos@tutienda.com.uy" />
+            </label>
+            <label class="field span-2">Correo donde recibís alertas de ventas
+              <input type="email" name="ownerEmail" value="${esc(em.ownerEmail || '')}" placeholder="tu@correo.com" />
+            </label>
+          </div>
+
+          <div class="form-grid-2" id="email-smtp-fields" ${isSmtp ? '' : 'hidden'}>
+            <label class="field">Servidor SMTP
+              <input type="text" name="smtpHost" value="${esc(em.smtpHost || '')}" placeholder="smtp.gmail.com" />
+            </label>
+            <label class="field">Puerto SMTP
+              <input type="number" name="smtpPort" min="1" max="65535" value="${Number(em.smtpPort || 587)}" />
+            </label>
+            <label class="field span-2">Usuario SMTP
+              <input type="text" name="smtpUser" value="${esc(em.smtpUser || '')}" placeholder="tu@correo.com" />
+            </label>
+          </div>
+
+          <label class="field">API Key Resend o Contraseña SMTP ${emailStatus.hasSecret ? '(dejar vacío para conservar la guardada)' : ''}
+            <input type="password" name="emailSecret" autocomplete="off" placeholder="re_... o contraseña de aplicación" />
+          </label>
+
+          ${emailTestMsg ? `<div class="info-box ${emailTestMsg.ok ? 'mp-test-ok' : 'mp-test-err'}">${esc(emailTestMsg.text)}</div>` : ''}
+
+          <div class="admin-inline-actions">
+            <button type="submit" class="btn btn-primary btn-lg">Guardar emails</button>
+            <button type="button" class="btn btn-outline" id="btn-email-test">Enviar correo de prueba</button>
+            ${emailStatus.hasSecret && !emailStatus.envOverride ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-email-clear">Quitar clave</button>` : ''}
+          </div>
+        </form>
+      </div>
+
+      <form id="admin-analytics-form" class="admin-card admin-form-stack" style="margin-top:20px">
+        <h2>Analítica y SEO</h2>
+        <p class="muted small">Si dejás estos campos vacíos no se carga ningún script externo. Al agregar tu ID, el servidor habilita automáticamente la CSP estricta solo para ese proveedor y dispara eventos de vista de producto, carrito y compra.</p>
+        <div class="form-grid-2">
+          <label class="field">Google Analytics 4 (Measurement ID)
+            <input type="text" name="ga4Id" value="${esc(an.ga4Id || '')}" placeholder="Ej: G-XXXXXXXXXX" />
+          </label>
+          <label class="field">Meta Pixel ID (Instagram / Facebook Ads)
+            <input type="text" name="metaPixelId" value="${esc(an.metaPixelId || '')}" placeholder="Ej: 123456789012345" />
+          </label>
+        </div>
+
+        <div class="admin-inline-actions">
+          <button type="submit" class="btn btn-primary">Guardar analítica</button>
+          <a href="/sitemap.xml" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Ver sitemap.xml ↗</a>
+          <a href="/robots.txt" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Ver robots.txt ↗</a>
+        </div>
+      </form>
+    `;
+
+    const emForm = body.querySelector('#admin-email-form');
+    const smtpBox = body.querySelector('#email-smtp-fields');
+    body.querySelector('#email-provider-sel').addEventListener('change', (e) => {
+      smtpBox.hidden = e.target.value !== 'smtp';
+    });
+
+    emForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const patch = {
+        email: {
+          enabled: emForm.enabled.checked,
+          provider: emForm.provider.value,
+          fromEmail: emForm.fromEmail.value.trim(),
+          ownerEmail: emForm.ownerEmail.value.trim(),
+          smtpHost: emForm.smtpHost.value.trim(),
+          smtpPort: Number(emForm.smtpPort.value) || 587,
+          smtpUser: emForm.smtpUser.value.trim(),
+          sendCustomerConfirmation: emForm.sendCustomerConfirmation.checked,
+          sendOwnerAlert: emForm.sendOwnerAlert.checked,
+        },
+      };
+      if (emForm.emailSecret.value.trim()) patch.emailSecret = emForm.emailSecret.value.trim();
+      emailTestMsg = null;
+      const ok = await saveSettingsPatch(patch, 'Configuración de emails guardada');
+      if (ok) renderCommsTab(body);
+    });
+
+    body.querySelector('#btn-email-test').addEventListener('click', async () => {
+      const toEmail = emForm.ownerEmail.value.trim();
+      if (!toEmail) {
+        toast('Completá el correo destinatario para enviar la prueba.', 'error');
+        return;
+      }
+      toast('Enviando correo de prueba…', 'info');
+      const res = await apiFetch('/api/admin/email/test', {
+        method: 'POST',
+        body: {
+          toEmail,
+          email: {
+            provider: emForm.provider.value,
+            fromEmail: emForm.fromEmail.value.trim(),
+            ownerEmail: toEmail,
+            smtpHost: emForm.smtpHost.value.trim(),
+            smtpPort: Number(emForm.smtpPort.value) || 587,
+            smtpUser: emForm.smtpUser.value.trim(),
+          },
+          ...(emForm.emailSecret.value.trim() ? { emailSecret: emForm.emailSecret.value.trim() } : {}),
+        },
+      });
+      if (res.ok && res.data.ok) {
+        emailTestMsg = { ok: true, text: res.data.message || 'Correo enviado correctamente.' };
+      } else {
+        emailTestMsg = { ok: false, text: res.data.error || 'No se pudo enviar el correo de prueba.' };
+      }
+      renderCommsTab(body);
+    });
+
+    body.querySelector('#btn-email-clear')?.addEventListener('click', async () => {
+      emailTestMsg = null;
+      const ok = await saveSettingsPatch({ clearEmailSecret: true }, 'Clave de email eliminada');
+      if (ok) renderCommsTab(body);
+    });
+
+    const anForm = body.querySelector('#admin-analytics-form');
+    anForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await saveSettingsPatch({
+        analytics: {
+          ga4Id: anForm.ga4Id.value.trim().toUpperCase(),
+          metaPixelId: anForm.metaPixelId.value.replace(/\D/g, ''),
+        },
+      }, 'Configuración de analítica guardada');
+    });
+  }
+
+  // ------------------------ TAB 7: ROPA / CATÁLOGO -------------------------
   function renderCatalogTab(body) {
     const q = normalizeText(catalogQuery);
     const filtered = state.products.filter((p) => {

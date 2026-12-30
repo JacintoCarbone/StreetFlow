@@ -64,6 +64,10 @@ export const SITE_SETTINGS = {
     provider: 'fashn',
     maxPerHour: 3,
   },
+  analytics: {
+    ga4Id: '',
+    metaPixelId: '',
+  },
   commerce: {
     currency: 'UYU',
     locale: 'es-UY',
@@ -250,11 +254,13 @@ export function applySiteSettings() {
   if (infoCol) {
     const firstCoupon = (com.coupons || [])[0];
     infoCol.innerHTML = `
-      <h4>Info útil</h4>
-      <span>Envíos a todo Uruguay (DAC / cadetería)</span>
-      <span>Envío gratis desde ${formatPrice(com.freeShippingFrom ?? 4500)}</span>
-      ${com.transferDiscountPct > 0 ? `<span>${com.transferDiscountPct}% OFF transferencia</span>` : ''}
-      ${firstCoupon ? `<span>Cupón: <strong>${escapeAttr(firstCoupon.code)}</strong> (−${firstCoupon.percent}%)</span>` : ''}
+      <h4>Ayuda y legales</h4>
+      <a href="#/ayuda">Preguntas frecuentes</a>
+      <a href="#/legales/cambios">Cambios y devoluciones</a>
+      <a href="#/legales/privacidad">Política de privacidad</a>
+      <a href="#/legales/terminos">Términos y condiciones</a>
+      <span class="xs">Envío gratis desde ${formatPrice(com.freeShippingFrom ?? 4500)}</span>
+      ${firstCoupon ? `<span class="xs">Cupón: <strong>${escapeAttr(firstCoupon.code)}</strong> (−${firstCoupon.percent}%)</span>` : ''}
     `;
   }
 
@@ -290,6 +296,7 @@ export function ingestPublicConfig(data) {
   if (data.contact) SITE_SETTINGS.contact = { ...SITE_SETTINGS.contact, ...data.contact };
   if (data.mercadopago) SITE_SETTINGS.mercadopago = { ...SITE_SETTINGS.mercadopago, ...data.mercadopago };
   if (data.tryon) SITE_SETTINGS.tryon = { ...SITE_SETTINGS.tryon, ...data.tryon };
+  if (data.analytics) SITE_SETTINGS.analytics = { ...SITE_SETTINGS.analytics, ...data.analytics };
   if (data.commerce) {
     SITE_SETTINGS.commerce = {
       ...SITE_SETTINGS.commerce,

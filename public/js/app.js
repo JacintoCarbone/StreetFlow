@@ -8,6 +8,8 @@ import { renderProduct } from './views/product.js';
 import { renderCart } from './views/cart.js';
 import { renderCheckout } from './views/checkout.js';
 import { renderOrder } from './views/order.js';
+import { renderLegalPage } from './views/legal.js';
+import { syncAnalytics, trackPageView } from './analytics.js';
 
 let currentCleanup = null;
 
@@ -130,6 +132,18 @@ async function route() {
     const id = decodeURIComponent(path.slice('/pedido/'.length));
     document.title = `Pedido ${id} · ${storeName}`;
     currentCleanup = renderOrder(app, id, params);
+  } else if (path === '/ayuda') {
+    document.title = `Preguntas frecuentes · ${storeName}`;
+    currentCleanup = renderLegalPage(app, 'ayuda');
+  } else if (path === '/legales/cambios') {
+    document.title = `Cambios y devoluciones · ${storeName}`;
+    currentCleanup = renderLegalPage(app, 'cambios');
+  } else if (path === '/legales/privacidad') {
+    document.title = `Política de privacidad · ${storeName}`;
+    currentCleanup = renderLegalPage(app, 'privacidad');
+  } else if (path === '/legales/terminos') {
+    document.title = `Términos y condiciones · ${storeName}`;
+    currentCleanup = renderLegalPage(app, 'terminos');
   } else if (path === '/admin') {
     document.title = `Acceso · ${storeName}`;
     const mod = await import('./views/admin.js');
@@ -145,6 +159,10 @@ async function route() {
           <a href="#/" class="btn btn-primary">Volver al inicio</a>
         </div>
       </section>`;
+  }
+
+  if (path !== '/admin') {
+    trackPageView(path);
   }
 
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -202,6 +220,7 @@ async function init() {
     app.innerHTML = `<div class="app-loader"><div class="loader-ring"></div><span>Cargando StreetFlow…</span></div>`;
   }
   await Promise.all([syncServerConfig(), loadProducts()]);
+  syncAnalytics();
   updateCartBadge();
   window.addEventListener('hashchange', route);
   route();
