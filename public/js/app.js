@@ -13,11 +13,26 @@ import { syncAnalytics, trackPageView } from './analytics.js';
 
 let currentCleanup = null;
 
+function getBasePath() {
+  try {
+    const baseHref = document.querySelector('base')?.getAttribute('href') || '/';
+    const url = new URL(baseHref, window.location.origin);
+    return url.pathname.endsWith('/') ? url.pathname : `${url.pathname}/`;
+  } catch {
+    return '/';
+  }
+}
+
 function normalizeCleanPathToHash() {
   if (window.location.hash) return;
-  const p = window.location.pathname || '/';
-  if (p !== '/' && p !== '/index.html') {
-    const target = `/#${p}${window.location.search || ''}`;
+  const basePath = getBasePath();
+  const fullPath = window.location.pathname || '/';
+  let rel = fullPath;
+  if (basePath !== '/' && fullPath.startsWith(basePath)) {
+    rel = '/' + fullPath.slice(basePath.length);
+  }
+  if (rel !== '/' && rel !== '/index.html') {
+    const target = `${basePath}#${rel}${window.location.search || ''}`;
     history.replaceState(null, '', target);
   }
 }
